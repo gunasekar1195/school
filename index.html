@@ -1,0 +1,2086 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EduSync — Official School Portal & Staff Management System</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Lucide Icons CDN -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- SheetJS (XLSX) CDN for Excel Import / Export -->
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: { sans: ['Inter', 'sans-serif'] },
+                    colors: {
+                        brand: {
+                            50: '#eef2ff',
+                            100: '#e0e7ff',
+                            500: '#6366f1',
+                            600: '#4f46e5',
+                            700: '#4338ca',
+                            800: '#3730a3',
+                            900: '#312e81',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f8fafc;
+        }
+        /* Subtle fade transitions for views & tabs */
+        .view-section, .portal-tab {
+            display: none;
+            animation: fadeIn 0.22s ease-out;
+        }
+        .view-section.active, .portal-tab.active {
+            display: block;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(6px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        /* Custom Toggle Switch */
+        .toggle-track {
+            transition: background-color 0.2s ease;
+        }
+        .toggle-thumb {
+            transition: transform 0.2s ease;
+        }
+        input:checked + .toggle-track {
+            background-color: #4f46e5;
+        }
+        input:checked + .toggle-track .toggle-thumb {
+            transform: translateX(1.25rem);
+        }
+        /* Print Styles for Student Profile Card */
+        @media print {
+            body * { visibility: hidden; }
+            #profile-modal, #profile-modal-printable, #profile-modal-printable * {
+                visibility: visible;
+            }
+            #profile-modal {
+                position: absolute;
+                left: 0;
+                top: 0;
+                width: 100%;
+                background: #ffffff !important;
+                padding: 0 !important;
+                display: block !important;
+            }
+            #profile-modal-printable {
+                box-shadow: none !important;
+                border: none !important;
+                max-width: 100% !important;
+            }
+            .no-print { display: none !important; }
+        }
+    </style>
+</head>
+<body class="text-slate-800 antialiased min-h-screen flex flex-col">
+
+    <!-- ============================================================
+         VIEW 1: PUBLIC OFFICIAL SCHOOL WEBSITE (Default, No Login)
+    ============================================================ -->
+    <div id="publicView" class="view-section active flex flex-col min-h-screen">
+        <!-- Sticky Official Navbar -->
+        <header class="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-slate-200/80 shadow-sm">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+                <!-- Brand Crest & Name -->
+                <a href="#home" class="flex items-center gap-3 shrink-0">
+                    <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-brand-700 to-brand-500 text-white flex items-center justify-center shadow-md shadow-brand-500/20">
+                        <i data-lucide="graduation-cap" class="w-5 h-5"></i>
+                    </div>
+                    <div class="leading-tight">
+                        <p id="pub-nav-school-name" class="font-bold text-slate-900 text-sm sm:text-base tracking-tight">Green Valley International School</p>
+                        <p class="text-[11px] font-medium text-slate-500 hidden sm:block">Official School Portal • Est. <span id="pub-nav-est">1998</span></p>
+                    </div>
+                </a>
+
+                <!-- Desktop Nav Links -->
+                <nav class="hidden lg:flex items-center gap-6 text-sm font-medium text-slate-600">
+                    <a href="#home" class="hover:text-brand-600 transition-colors">Home</a>
+                    <a href="#about" class="hover:text-brand-600 transition-colors">About</a>
+                    <a href="#academics" class="hover:text-brand-600 transition-colors">Academics</a>
+                    <a href="#admissions" class="hover:text-brand-600 transition-colors">Admissions</a>
+                    <a href="#notices" class="hover:text-brand-600 transition-colors">Notice Board</a>
+                    <a href="#contact" class="hover:text-brand-600 transition-colors">Contact</a>
+                </nav>
+
+                <!-- Right Actions -->
+                <div class="flex items-center gap-2.5 shrink-0">
+                    <button id="btn-pub-staff-action" type="button" onclick="openLogin()" class="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold text-white bg-brand-600 hover:bg-brand-700 shadow-sm shadow-brand-500/20 transition-all">
+                        <i data-lucide="shield-check" class="w-4 h-4"></i>
+                        <span id="pub-staff-btn-text">Staff Login</span>
+                    </button>
+                    <button id="pub-mobile-menu-btn" type="button" onclick="toggleMobilePublicNav()" class="lg:hidden p-2 rounded-xl text-slate-600 hover:bg-slate-100">
+                        <i data-lucide="menu" class="w-5 h-5"></i>
+                    </button>
+                </div>
+            </div>
+            <!-- Mobile Nav Drawer -->
+            <div id="pub-mobile-nav" class="hidden lg:hidden border-t border-slate-100 bg-white px-4 py-3 space-y-1 text-sm font-medium text-slate-700">
+                <a href="#home" onclick="toggleMobilePublicNav()" class="block px-3 py-2 rounded-lg hover:bg-slate-50">Home</a>
+                <a href="#about" onclick="toggleMobilePublicNav()" class="block px-3 py-2 rounded-lg hover:bg-slate-50">About</a>
+                <a href="#academics" onclick="toggleMobilePublicNav()" class="block px-3 py-2 rounded-lg hover:bg-slate-50">Academics</a>
+                <a href="#admissions" onclick="toggleMobilePublicNav()" class="block px-3 py-2 rounded-lg hover:bg-slate-50">Admissions</a>
+                <a href="#notices" onclick="toggleMobilePublicNav()" class="block px-3 py-2 rounded-lg hover:bg-slate-50">Notice Board</a>
+                <a href="#contact" onclick="toggleMobilePublicNav()" class="block px-3 py-2 rounded-lg hover:bg-slate-50">Contact</a>
+                <button type="button" onclick="toggleMobilePublicNav(); openLogin();" class="w-full text-left px-3 py-2 rounded-lg font-semibold text-brand-600 hover:bg-brand-50 flex items-center gap-2">
+                    <i data-lucide="shield-check" class="w-4 h-4"></i> Staff Login
+                </button>
+            </div>
+        </header>
+
+        <!-- Hero Section -->
+        <section id="home" class="relative overflow-hidden bg-gradient-to-br from-slate-900 via-brand-900 to-brand-800 text-white py-14 sm:py-20 lg:py-24">
+            <div class="absolute inset-0 opacity-15" style="background-image: radial-gradient(#ffffff 1px, transparent 1px); background-size: 28px 28px;"></div>
+            <div class="absolute -right-24 -top-24 w-96 h-96 bg-brand-500/30 rounded-full blur-3xl pointer-events-none"></div>
+            <div class="absolute -left-24 -bottom-24 w-96 h-96 bg-violet-500/20 rounded-full blur-3xl pointer-events-none"></div>
+
+            <div class="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
+                    <div class="lg:col-span-7 space-y-6">
+                        <div class="flex flex-wrap items-center gap-2.5">
+                            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 border border-white/20 text-xs font-semibold tracking-wide text-indigo-100">
+                                <i data-lucide="award" class="w-3.5 h-3.5 text-amber-300"></i>
+                                CBSE & Cambridge Accredited
+                            </span>
+                            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/20 border border-emerald-400/30 text-xs font-semibold text-emerald-200">
+                                <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+                                Admissions Open <span id="pub-hero-year">2026–2027</span>
+                            </span>
+                        </div>
+
+                        <h1 id="pub-hero-name" class="text-3xl sm:text-5xl font-extrabold tracking-tight leading-tight">
+                            Green Valley International School
+                        </h1>
+                        <p id="pub-hero-motto" class="text-base sm:text-lg text-indigo-100/90 max-w-2xl leading-relaxed">
+                            "Empowering Minds, Shaping Futures with Excellence, Innovation, and Integrity."
+                        </p>
+
+                        <!-- Quick Student Directory Lookup Bar -->
+                        <div class="pt-2 max-w-xl">
+                            <label for="pub-search-input" class="block text-xs font-semibold text-indigo-200 uppercase tracking-wider mb-2">
+                                Quick Student Directory Lookup
+                            </label>
+                            <div class="relative" id="pub-search-wrapper">
+                                <i data-lucide="search" class="w-5 h-5 text-slate-400 absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+                                <input type="text" id="pub-search-input" autocomplete="off"
+                                    placeholder="Search by student name, ID (e.g., STU-2026-001), or class..."
+                                    class="w-full pl-12 pr-4 py-3.5 rounded-2xl bg-white text-slate-900 placeholder-slate-400 text-sm shadow-xl focus:outline-none focus:ring-4 focus:ring-brand-400/40 transition-all">
+                                <!-- Live Search Dropdown -->
+                                <div id="pub-search-results" class="hidden absolute left-0 right-0 mt-2 bg-white rounded-2xl border border-slate-200 shadow-2xl overflow-hidden max-h-80 overflow-y-auto z-50 text-slate-800"></div>
+                            </div>
+                            <p class="text-[11px] text-indigo-200/80 mt-2">
+                                Click any result to view the student's verified profile card. For adding or editing records, please use <button type="button" onclick="openLogin()" class="underline font-semibold text-white hover:text-amber-200">Staff Login</button>.
+                            </p>
+                        </div>
+                    </div>
+
+                    <!-- Campus Stats Card -->
+                    <div class="lg:col-span-5">
+                        <div class="bg-white/10 backdrop-blur-md border border-white/15 rounded-3xl p-6 sm:p-8 shadow-2xl">
+                            <div class="flex items-center justify-between mb-6">
+                                <h2 class="text-sm font-semibold uppercase tracking-wider text-indigo-100">Campus At a Glance</h2>
+                                <span class="text-xs font-medium text-indigo-200">Est. <span id="pub-card-est">1998</span></span>
+                            </div>
+                            <div class="grid grid-cols-2 gap-4">
+                                <div class="bg-white/10 rounded-2xl p-4 border border-white/10">
+                                    <p id="pub-stat-students" class="text-3xl font-extrabold text-white">0</p>
+                                    <p class="text-xs text-indigo-200 mt-1 font-medium">Registered Students</p>
+                                </div>
+                                <div class="bg-white/10 rounded-2xl p-4 border border-white/10">
+                                    <p class="text-3xl font-extrabold text-white">68+</p>
+                                    <p class="text-xs text-indigo-200 mt-1 font-medium">Qualified Faculty</p>
+                                </div>
+                                <div class="bg-white/10 rounded-2xl p-4 border border-white/10">
+                                    <p class="text-3xl font-extrabold text-emerald-300">99.2%</p>
+                                    <p class="text-xs text-indigo-200 mt-1 font-medium">Board Pass Rate</p>
+                                </div>
+                                <div class="bg-white/10 rounded-2xl p-4 border border-white/10">
+                                    <p class="text-3xl font-extrabold text-amber-300">12+</p>
+                                    <p class="text-xs text-indigo-200 mt-1 font-medium">Academic Programs</p>
+                                </div>
+                            </div>
+                            <div class="mt-6 pt-5 border-t border-white/15 flex items-center justify-between text-xs text-indigo-100">
+                                <span class="flex items-center gap-1.5"><i data-lucide="map-pin" class="w-3.5 h-3.5"></i> <span id="pub-card-location">Chennai, Tamil Nadu</span></span>
+                                <a href="#admissions" class="font-semibold text-white hover:text-amber-200 flex items-center gap-1">Admissions <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i></a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- About & Principal's Message -->
+        <section id="about" class="py-16 sm:py-20 bg-white border-b border-slate-100">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
+                    <div class="lg:col-span-5">
+                        <div class="rounded-3xl bg-gradient-to-br from-brand-50 to-indigo-100/70 border border-brand-100 p-8 space-y-5">
+                            <div class="flex items-center gap-4">
+                                <div class="w-16 h-16 rounded-2xl bg-brand-600 text-white flex items-center justify-center font-bold text-xl shadow-lg shadow-brand-500/25 shrink-0">
+                                    <span id="pub-principal-initials">MS</span>
+                                </div>
+                                <div>
+                                    <p class="text-xs font-semibold uppercase tracking-wider text-brand-600">Principal's Desk</p>
+                                    <h3 id="pub-principal-name" class="text-xl font-bold text-slate-900">Dr. Meenakshi Sundaram</h3>
+                                    <p class="text-xs text-slate-500">M.Sc., Ph.D. • Principal</p>
+                                </div>
+                            </div>
+                            <blockquote id="pub-principal-message" class="text-sm text-slate-700 leading-relaxed italic border-l-4 border-brand-500 pl-4">
+                                "Our mission is to nurture curious, compassionate, and resilient learners equipped for a rapidly evolving world. We blend academic rigor with values, creativity, and hands-on discovery so every child thrives."
+                            </blockquote>
+                        </div>
+                    </div>
+                    <div class="lg:col-span-7 space-y-5">
+                        <span class="inline-block text-xs font-bold uppercase tracking-wider text-brand-600 bg-brand-50 px-3 py-1 rounded-full">About Our School</span>
+                        <h2 class="text-2xl sm:text-4xl font-bold text-slate-900 tracking-tight">Inspiring Academic Excellence Since <span id="pub-about-est">1998</span></h2>
+                        <p class="text-slate-600 text-sm sm:text-base leading-relaxed">
+                            <span id="pub-about-name">Green Valley International School</span> is a premier co-educational institution dedicated to holistic education from Primary through Senior Secondary. Our modern campus integrates digital classrooms, collaborative STEM laboratories, performing arts studios, and expansive athletic facilities.
+                        </p>
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-2">
+                            <div class="p-4 rounded-2xl bg-slate-50 border border-slate-100">
+                                <i data-lucide="shield" class="w-5 h-5 text-brand-600 mb-2"></i>
+                                <h4 class="font-semibold text-sm text-slate-900">Safe Campus</h4>
+                                <p class="text-xs text-slate-500 mt-1">24/7 CCTV, GPS buses, and trained wellness staff.</p>
+                            </div>
+                            <div class="p-4 rounded-2xl bg-slate-50 border border-slate-100">
+                                <i data-lucide="cpu" class="w-5 h-5 text-brand-600 mb-2"></i>
+                                <h4 class="font-semibold text-sm text-slate-900">Smart Learning</h4>
+                                <p class="text-xs text-slate-500 mt-1">Interactive panels, robotics, and coding labs.</p>
+                            </div>
+                            <div class="p-4 rounded-2xl bg-slate-50 border border-slate-100">
+                                <i data-lucide="users" class="w-5 h-5 text-brand-600 mb-2"></i>
+                                <h4 class="font-semibold text-sm text-slate-900">Individual Care</h4>
+                                <p class="text-xs text-slate-500 mt-1">22:1 student-teacher ratio for personalized growth.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Academics & Facilities Grid -->
+        <section id="academics" class="py-16 sm:py-20 bg-slate-50">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                <div class="text-center max-w-2xl mx-auto mb-12">
+                    <span class="inline-block text-xs font-bold uppercase tracking-wider text-brand-600 bg-brand-100/70 px-3 py-1 rounded-full mb-3">Academics & Facilities</span>
+                    <h2 class="text-2xl sm:text-4xl font-bold text-slate-900 tracking-tight">Programs Built for Every Stage</h2>
+                    <p class="text-slate-600 text-sm sm:text-base mt-2">Structured pathways paired with world-class campus infrastructure.</p>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                    <div class="bg-white rounded-2xl p-6 border border-slate-200/80 shadow-sm hover:shadow-md transition-shadow">
+                        <div class="w-12 h-12 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center mb-4">
+                            <i data-lucide="blocks" class="w-6 h-6"></i>
+                        </div>
+                        <h3 class="font-bold text-slate-900 text-lg">Primary School (Grades 1–5)</h3>
+                        <p class="text-sm text-slate-600 mt-2 leading-relaxed">Activity-based foundational literacy, numeracy, arts, and curiosity-driven exploration.</p>
+                    </div>
+                    <div class="bg-white rounded-2xl p-6 border border-slate-200/80 shadow-sm hover:shadow-md transition-shadow">
+                        <div class="w-12 h-12 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center mb-4">
+                            <i data-lucide="compass" class="w-6 h-6"></i>
+                        </div>
+                        <h3 class="font-bold text-slate-900 text-lg">Middle School (Grades 6–8)</h3>
+                        <p class="text-sm text-slate-600 mt-2 leading-relaxed">Conceptual mastery in sciences, languages, mathematics, and collaborative projects.</p>
+                    </div>
+                    <div class="bg-white rounded-2xl p-6 border border-slate-200/80 shadow-sm hover:shadow-md transition-shadow">
+                        <div class="w-12 h-12 rounded-xl bg-violet-50 text-violet-600 flex items-center justify-center mb-4">
+                            <i data-lucide="award" class="w-6 h-6"></i>
+                        </div>
+                        <h3 class="font-bold text-slate-900 text-lg">High School (Grades 9–12)</h3>
+                        <p class="text-sm text-slate-600 mt-2 leading-relaxed">Board exam readiness, career counseling, and specialized Science, Commerce & Humanities streams.</p>
+                    </div>
+                    <div class="bg-white rounded-2xl p-6 border border-slate-200/80 shadow-sm hover:shadow-md transition-shadow">
+                        <div class="w-12 h-12 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center mb-4">
+                            <i data-lucide="flask-conical" class="w-6 h-6"></i>
+                        </div>
+                        <h3 class="font-bold text-slate-900 text-lg">STEM & Robotics Labs</h3>
+                        <p class="text-sm text-slate-600 mt-2 leading-relaxed">Dedicated Physics, Chemistry, Biology, AI, and Robotics maker spaces for practical innovation.</p>
+                    </div>
+                    <div class="bg-white rounded-2xl p-6 border border-slate-200/80 shadow-sm hover:shadow-md transition-shadow">
+                        <div class="w-12 h-12 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center mb-4">
+                            <i data-lucide="library" class="w-6 h-6"></i>
+                        </div>
+                        <h3 class="font-bold text-slate-900 text-lg">Digital Library</h3>
+                        <p class="text-sm text-slate-600 mt-2 leading-relaxed">Over 18,000 print volumes, research journals, and quiet reading zones for all ages.</p>
+                    </div>
+                    <div class="bg-white rounded-2xl p-6 border border-slate-200/80 shadow-sm hover:shadow-md transition-shadow">
+                        <div class="w-12 h-12 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center mb-4">
+                            <i data-lucide="trophy" class="w-6 h-6"></i>
+                        </div>
+                        <h3 class="font-bold text-slate-900 text-lg">Sports Complex</h3>
+                        <p class="text-sm text-slate-600 mt-2 leading-relaxed">Football turf, basketball courts, indoor badminton, swimming pool, and certified coaches.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Official Notice Board & Admissions Section -->
+        <section id="notices" class="py-16 sm:py-20 bg-white border-t border-slate-100">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-10">
+                    <!-- Notice Board -->
+                    <div class="lg:col-span-7 space-y-5">
+                        <div class="flex items-center justify-between flex-wrap gap-2">
+                            <div>
+                                <span class="inline-block text-xs font-bold uppercase tracking-wider text-brand-600 bg-brand-50 px-3 py-1 rounded-full mb-2">Official Notice Board</span>
+                                <h2 class="text-2xl sm:text-3xl font-bold text-slate-900">Announcements & Circulars</h2>
+                            </div>
+                        </div>
+                        <div id="pub-notices-list" class="space-y-4">
+                            <!-- Populated dynamically from localStorage -->
+                        </div>
+                    </div>
+
+                    <!-- Admissions Info Card -->
+                    <div id="admissions" class="lg:col-span-5">
+                        <div class="rounded-3xl bg-gradient-to-br from-brand-700 to-indigo-900 text-white p-8 shadow-xl space-y-5 sticky top-24">
+                            <div class="w-12 h-12 rounded-2xl bg-white/15 flex items-center justify-center">
+                                <i data-lucide="clipboard-list" class="w-6 h-6 text-amber-300"></i>
+                            </div>
+                            <h3 class="text-2xl font-bold">Admissions <span id="pub-adm-year">2026–2027</span></h3>
+                            <p class="text-sm text-indigo-100 leading-relaxed">
+                                We welcome applications for Grades 1 through 11. Our admissions desk operates Monday to Saturday, 9:00 AM to 4:00 PM.
+                            </p>
+                            <ul class="space-y-2.5 text-sm text-indigo-100">
+                                <li class="flex items-center gap-2"><i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-300 shrink-0"></i> Campus tour & parent interaction</li>
+                                <li class="flex items-center gap-2"><i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-300 shrink-0"></i> Birth certificate & previous report card</li>
+                                <li class="flex items-center gap-2"><i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-300 shrink-0"></i> Transfer Certificate (for Grades 2–11)</li>
+                            </ul>
+                            <div class="pt-3 flex flex-col sm:flex-row gap-3">
+                                <a href="#contact" class="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-white text-brand-700 font-semibold text-sm hover:bg-indigo-50 transition-colors">
+                                    Contact Office
+                                </a>
+                                <button type="button" onclick="openLogin()" class="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-white/15 hover:bg-white/25 border border-white/25 text-white font-semibold text-sm transition-colors">
+                                    <i data-lucide="lock" class="w-4 h-4"></i> Staff Entry Portal
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Official Contact & Footer -->
+        <footer id="contact" class="bg-slate-900 text-slate-300 mt-auto">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14">
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
+                    <div class="space-y-3 lg:col-span-2">
+                        <div class="flex items-center gap-3">
+                            <div class="w-10 h-10 rounded-xl bg-brand-600 text-white flex items-center justify-center">
+                                <i data-lucide="graduation-cap" class="w-5 h-5"></i>
+                            </div>
+                            <h3 id="pub-footer-name" class="text-lg font-bold text-white">Green Valley International School</h3>
+                        </div>
+                        <p id="pub-footer-motto" class="text-sm text-slate-400 max-w-md leading-relaxed">
+                            "Empowering Minds, Shaping Futures with Excellence, Innovation, and Integrity."
+                        </p>
+                    </div>
+                    <div class="space-y-2.5 text-sm">
+                        <h4 class="font-semibold text-white uppercase tracking-wider text-xs mb-3">Contact Details</h4>
+                        <p class="flex items-start gap-2.5"><i data-lucide="map-pin" class="w-4 h-4 text-brand-400 mt-0.5 shrink-0"></i> <span id="pub-footer-address">12 Education Avenue, Maraimalai Nagar, Chennai 603209</span></p>
+                        <p class="flex items-center gap-2.5"><i data-lucide="phone" class="w-4 h-4 text-brand-400 shrink-0"></i> <span id="pub-footer-phone">+91 44 2745 8900</span></p>
+                        <p class="flex items-center gap-2.5"><i data-lucide="mail" class="w-4 h-4 text-brand-400 shrink-0"></i> <span id="pub-footer-email">admissions@greenvalleyschool.edu.in</span></p>
+                        <p class="flex items-center gap-2.5"><i data-lucide="clock" class="w-4 h-4 text-brand-400 shrink-0"></i> Mon – Sat: 8:30 AM – 4:30 PM</p>
+                    </div>
+                    <div class="space-y-2.5 text-sm">
+                        <h4 class="font-semibold text-white uppercase tracking-wider text-xs mb-3">Quick Links</h4>
+                        <ul class="space-y-2">
+                            <li><a href="#home" class="hover:text-white transition-colors">Home</a></li>
+                            <li><a href="#about" class="hover:text-white transition-colors">About & Principal</a></li>
+                            <li><a href="#academics" class="hover:text-white transition-colors">Academics & Facilities</a></li>
+                            <li><a href="#notices" class="hover:text-white transition-colors">Notice Board</a></li>
+                            <li>
+                                <button type="button" onclick="openLogin()" class="text-brand-400 hover:text-brand-300 font-semibold flex items-center gap-1.5">
+                                    <i data-lucide="shield-check" class="w-4 h-4"></i> Staff Login Portal
+                                </button>
+                            </li>
+                        </ul>
+                    </div>
+                </div>
+                <div class="mt-10 pt-6 border-t border-slate-800 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-500">
+                    <p>© 2026 <span id="pub-footer-copy-name">Green Valley International School</span>. All rights reserved.</p>
+                    <p>Powered by EduSync Portal & Excel Sync Engine</p>
+                </div>
+            </div>
+        </footer>
+    </div>
+
+    <!-- ============================================================
+         VIEW 2: STAFF LOGIN PAGE
+    ============================================================ -->
+    <div id="loginView" class="view-section min-h-screen bg-gradient-to-br from-slate-100 via-indigo-50/40 to-slate-100 flex flex-col">
+        <div class="p-4 sm:p-6">
+            <button type="button" onclick="showView('publicView')" class="inline-flex items-center gap-2 text-sm font-semibold text-slate-600 hover:text-brand-600 transition-colors bg-white px-4 py-2 rounded-xl border border-slate-200 shadow-sm">
+                <i data-lucide="arrow-left" class="w-4 h-4"></i>
+                Back to Official Website
+            </button>
+        </div>
+
+        <div class="flex-1 flex items-center justify-center p-4 pb-12">
+            <div class="w-full max-w-md space-y-5">
+                <div class="bg-white rounded-3xl shadow-xl shadow-slate-200/70 border border-slate-200/80 p-7 sm:p-8">
+                    <div class="text-center mb-7">
+                        <div class="w-14 h-14 rounded-2xl bg-gradient-to-br from-brand-700 to-brand-500 text-white flex items-center justify-center mx-auto mb-4 shadow-lg shadow-brand-500/25">
+                            <i data-lucide="shield-check" class="w-7 h-7"></i>
+                        </div>
+                        <h1 class="text-2xl font-bold text-slate-900">Staff Portal Login</h1>
+                        <p class="text-sm text-slate-500 mt-1">Sign in to manage student records & Excel sync</p>
+                    </div>
+
+                    <!-- Error Alert -->
+                    <div id="login-error" class="hidden mb-4 p-3 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs font-medium flex items-center gap-2">
+                        <i data-lucide="alert-circle" class="w-4 h-4 shrink-0"></i>
+                        <span id="login-error-text">Invalid email or password.</span>
+                    </div>
+
+                    <form id="staff-login-form" class="space-y-4">
+                        <div>
+                            <label for="login-email" class="block text-xs font-semibold text-slate-700 mb-1.5">Staff Email / ID</label>
+                            <div class="relative">
+                                <i data-lucide="mail" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                                <input type="text" id="login-email" required placeholder="e.g., admin@school.edu"
+                                    class="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500">
+                            </div>
+                        </div>
+
+                        <div>
+                            <label for="login-password" class="block text-xs font-semibold text-slate-700 mb-1.5">Password</label>
+                            <div class="relative">
+                                <i data-lucide="lock" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                                <input type="password" id="login-password" required placeholder="Enter your password"
+                                    class="w-full pl-10 pr-11 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500">
+                                <button type="button" onclick="togglePasswordVisibility()" class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 p-1">
+                                    <i id="login-eye-icon" data-lucide="eye" class="w-4 h-4"></i>
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="flex items-center justify-between text-xs">
+                            <label class="inline-flex items-center gap-2 cursor-pointer text-slate-600">
+                                <input type="checkbox" id="login-remember" checked class="rounded border-slate-300 text-brand-600 focus:ring-brand-500">
+                                Remember me on this device
+                            </label>
+                        </div>
+
+                        <button type="submit" class="w-full py-3 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-semibold text-sm shadow-md shadow-brand-500/20 transition-all flex items-center justify-center gap-2">
+                            <i data-lucide="log-in" class="w-4 h-4"></i>
+                            Sign In to Staff Portal
+                        </button>
+                    </form>
+                </div>
+
+                <!-- Demo Credentials Helper Card -->
+                <div class="bg-white/90 rounded-2xl border border-indigo-100 p-4 shadow-sm text-xs space-y-2.5">
+                    <p class="font-semibold text-indigo-900 flex items-center gap-1.5">
+                        <i data-lucide="info" class="w-4 h-4 text-brand-600"></i>
+                        Demo Staff Accounts (Click to Autofill)
+                    </p>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                        <button type="button" onclick="fillDemoLogin('admin@school.edu', 'admin123')" class="text-left p-2.5 rounded-xl bg-indigo-50/70 hover:bg-indigo-100/70 border border-indigo-100 transition-colors">
+                            <p class="font-bold text-indigo-900">Admin / Principal</p>
+                            <p class="text-slate-600 font-mono text-[11px] mt-0.5">admin@school.edu</p>
+                            <p class="text-slate-500 font-mono text-[11px]">pass: admin123</p>
+                        </button>
+                        <button type="button" onclick="fillDemoLogin('staff@school.edu', 'staff123')" class="text-left p-2.5 rounded-xl bg-emerald-50/70 hover:bg-emerald-100/70 border border-emerald-100 transition-colors">
+                            <p class="font-bold text-emerald-900">Admissions Staff</p>
+                            <p class="text-slate-600 font-mono text-[11px] mt-0.5">staff@school.edu</p>
+                            <p class="text-slate-500 font-mono text-[11px]">pass: staff123</p>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ============================================================
+         VIEW 3: PROTECTED STAFF MANAGEMENT PORTAL
+    ============================================================ -->
+    <div id="portalView" class="view-section min-h-screen bg-slate-50">
+        <div class="flex flex-col lg:flex-row min-h-screen">
+            <!-- Mobile Portal Topbar -->
+            <div class="lg:hidden sticky top-0 z-30 bg-white border-b border-slate-200 px-4 h-14 flex items-center justify-between">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-8 h-8 rounded-lg bg-brand-600 text-white flex items-center justify-center">
+                        <i data-lucide="graduation-cap" class="w-4 h-4"></i>
+                    </div>
+                    <span class="font-bold text-slate-900 text-sm">EduSync Staff Portal</span>
+                </div>
+                <button onclick="togglePortalSidebar()" class="p-2 rounded-lg text-slate-600 hover:bg-slate-100">
+                    <i data-lucide="menu" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <!-- Sidebar Overlay (Mobile) -->
+            <div id="portal-sidebar-overlay" onclick="togglePortalSidebar()" class="hidden fixed inset-0 bg-slate-900/40 z-30 lg:hidden"></div>
+
+            <!-- Persistent Staff Sidebar -->
+            <aside id="portal-sidebar" class="fixed lg:sticky top-0 left-0 z-40 h-screen w-64 bg-white border-r border-slate-200 flex flex-col transform -translate-x-full lg:translate-x-0 transition-transform duration-200">
+                <div class="p-5 border-b border-slate-100 flex items-center justify-between">
+                    <div class="flex items-center gap-3">
+                        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-brand-700 to-brand-500 text-white flex items-center justify-center shadow-sm">
+                            <i data-lucide="graduation-cap" class="w-5 h-5"></i>
+                        </div>
+                        <div class="leading-tight">
+                            <p class="font-bold text-slate-900 text-sm">EduSync Portal</p>
+                            <p class="text-[11px] text-slate-500">Staff Management</p>
+                        </div>
+                    </div>
+                    <button onclick="togglePortalSidebar()" class="lg:hidden p-1.5 rounded-lg text-slate-400 hover:bg-slate-100">
+                        <i data-lucide="x" class="w-4 h-4"></i>
+                    </button>
+                </div>
+
+                <!-- Navigation Menu -->
+                <nav class="flex-1 p-3.5 space-y-1 overflow-y-auto">
+                    <p class="px-3 text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-2">Portal Menu</p>
+                    <button data-portal-tab="dashboard" onclick="switchPortalTab('dashboard')" class="portal-nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all bg-brand-50 text-brand-700">
+                        <i data-lucide="layout-dashboard" class="w-4 h-4"></i> Dashboard
+                    </button>
+                    <button data-portal-tab="form" onclick="openAddStudentForm()" class="portal-nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-50 hover:text-slate-900 transition-all">
+                        <i data-lucide="user-plus" class="w-4 h-4"></i> Student Entry Form
+                    </button>
+                    <button data-portal-tab="students" onclick="switchPortalTab('students')" class="portal-nav-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-50 hover:text-slate-900 transition-all">
+                        <span class="flex items-center gap-3"><i data-lucide="users" class="w-4 h-4"></i> All Students</span>
+                        <span id="nav-badge-all" class="px-2 py-0.5 text-[11px] font-bold rounded-full bg-slate-100 text-slate-600">0</span>
+                    </button>
+                    <button data-portal-tab="new-joinees" onclick="switchPortalTab('new-joinees')" class="portal-nav-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-50 hover:text-slate-900 transition-all">
+                        <span class="flex items-center gap-3"><i data-lucide="sparkles" class="w-4 h-4"></i> New Joinee List</span>
+                        <span id="nav-badge-new" class="px-2 py-0.5 text-[11px] font-bold rounded-full bg-emerald-100 text-emerald-700">0</span>
+                    </button>
+
+                    <p class="px-3 text-[10px] font-bold uppercase tracking-wider text-slate-400 mt-5 mb-2">Tools & Settings</p>
+                    <button data-portal-tab="excel" onclick="switchPortalTab('excel')" class="portal-nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-50 hover:text-slate-900 transition-all">
+                        <i data-lucide="file-spreadsheet" class="w-4 h-4"></i> Excel Sync Hub
+                    </button>
+                    <button data-portal-tab="settings" onclick="switchPortalTab('settings')" class="portal-nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-50 hover:text-slate-900 transition-all">
+                        <i data-lucide="building-2" class="w-4 h-4"></i> School & Notices
+                    </button>
+                </nav>
+
+                <!-- Logged-in User Footer -->
+                <div class="p-3.5 border-t border-slate-100 space-y-2.5">
+                    <div class="p-3 rounded-xl bg-slate-50 border border-slate-100 flex items-center gap-3">
+                        <div id="portal-user-avatar" class="w-9 h-9 rounded-full bg-brand-600 text-white font-bold text-xs flex items-center justify-center shrink-0">AD</div>
+                        <div class="min-w-0">
+                            <p id="portal-user-name" class="text-xs font-bold text-slate-900 truncate">Admin User</p>
+                            <span id="portal-user-role" class="inline-block text-[10px] font-semibold px-1.5 py-0.5 rounded bg-brand-100 text-brand-700 mt-0.5">Principal / Admin</span>
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-2 gap-2">
+                        <button type="button" onclick="showView('publicView')" class="flex items-center justify-center gap-1.5 px-2.5 py-2 rounded-xl text-xs font-semibold text-slate-700 bg-white border border-slate-200 hover:bg-slate-50 transition-colors">
+                            <i data-lucide="globe" class="w-3.5 h-3.5"></i> Public Site
+                        </button>
+                        <button type="button" onclick="logoutStaff()" class="flex items-center justify-center gap-1.5 px-2.5 py-2 rounded-xl text-xs font-semibold text-red-600 bg-red-50 hover:bg-red-100 border border-red-100 transition-colors">
+                            <i data-lucide="log-out" class="w-3.5 h-3.5"></i> Logout
+                        </button>
+                    </div>
+                </div>
+            </aside>
+
+            <!-- Main Portal Workspace -->
+            <main class="flex-1 min-w-0 p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto w-full">
+                <!-- Persistent Top Excel Status Bar -->
+                <div class="mb-6 bg-white rounded-2xl border border-slate-200/80 shadow-sm p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div class="flex items-center gap-3">
+                        <div class="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
+                            <i data-lucide="file-spreadsheet" class="w-5 h-5"></i>
+                        </div>
+                        <div>
+                            <div class="flex items-center gap-2 flex-wrap">
+                                <span class="font-semibold text-sm text-slate-900">Excel Auto-Sync</span>
+                                <span id="topbar-sync-badge" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> ON
+                                </span>
+                            </div>
+                            <p class="text-xs text-slate-500">Automatically downloads <code class="font-mono text-slate-700">School_Students.xlsx</code> on every save/update.</p>
+                        </div>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-3">
+                        <label class="inline-flex items-center gap-2 cursor-pointer text-xs font-medium text-slate-600">
+                            <input type="checkbox" id="toggle-auto-excel-top" class="sr-only" onchange="setAutoExcel(this.checked)">
+                            <div class="toggle-track w-10 h-5 bg-slate-200 rounded-full relative p-0.5">
+                                <div class="toggle-thumb w-4 h-4 bg-white rounded-full shadow-sm"></div>
+                            </div>
+                            Auto-Download
+                        </label>
+                        <button onclick="exportFullWorkbook()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-700 transition-colors shadow-sm">
+                            <i data-lucide="download" class="w-3.5 h-3.5"></i> Export .xlsx
+                        </button>
+                    </div>
+                </div>
+
+                <!-- PORTAL TAB 1: DASHBOARD -->
+                <div id="portal-tab-dashboard" class="portal-tab active space-y-6">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <div>
+                            <h1 class="text-2xl font-bold text-slate-900">Staff Dashboard</h1>
+                            <p class="text-sm text-slate-500">Real-time overview of student enrollment and recent joinees.</p>
+                        </div>
+                        <button onclick="openAddStudentForm()" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-sm font-semibold shadow-sm transition-colors self-start">
+                            <i data-lucide="user-plus" class="w-4 h-4"></i> Add New Student
+                        </button>
+                    </div>
+
+                    <!-- KPI Cards -->
+                    <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+                        <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm">
+                            <div class="flex items-center justify-between">
+                                <span class="text-xs font-semibold text-slate-500 uppercase">Total Students</span>
+                                <div class="w-9 h-9 rounded-xl bg-brand-50 text-brand-600 flex items-center justify-center"><i data-lucide="users" class="w-4 h-4"></i></div>
+                            </div>
+                            <p id="kpi-total" class="text-3xl font-extrabold text-slate-900 mt-3">0</p>
+                        </div>
+                        <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm">
+                            <div class="flex items-center justify-between">
+                                <span class="text-xs font-semibold text-slate-500 uppercase">Active Students</span>
+                                <div class="w-9 h-9 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center"><i data-lucide="user-check" class="w-4 h-4"></i></div>
+                            </div>
+                            <p id="kpi-active" class="text-3xl font-extrabold text-slate-900 mt-3">0</p>
+                        </div>
+                        <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm">
+                            <div class="flex items-center justify-between">
+                                <span class="text-xs font-semibold text-slate-500 uppercase">New Joinees</span>
+                                <div class="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center"><i data-lucide="sparkles" class="w-4 h-4"></i></div>
+                            </div>
+                            <p id="kpi-new" class="text-3xl font-extrabold text-emerald-600 mt-3">0</p>
+                        </div>
+                        <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm">
+                            <div class="flex items-center justify-between">
+                                <span class="text-xs font-semibold text-slate-500 uppercase">Transferred</span>
+                                <div class="w-9 h-9 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center"><i data-lucide="arrow-right-left" class="w-4 h-4"></i></div>
+                            </div>
+                            <p id="kpi-transferred" class="text-3xl font-extrabold text-slate-900 mt-3">0</p>
+                        </div>
+                    </div>
+
+                    <!-- Recent New Joinees Table -->
+                    <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
+                        <div class="p-5 border-b border-slate-100 flex items-center justify-between">
+                            <div>
+                                <h2 class="font-bold text-slate-900">Recent New Joinees</h2>
+                                <p class="text-xs text-slate-500">Quick access to newly admitted students.</p>
+                            </div>
+                            <button onclick="switchPortalTab('new-joinees')" class="text-xs font-semibold text-brand-600 hover:text-brand-700 flex items-center gap-1">
+                                View All <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
+                            </button>
+                        </div>
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-sm text-left">
+                                <thead class="bg-slate-50 text-xs uppercase text-slate-500 border-b border-slate-100">
+                                    <tr>
+                                        <th class="px-5 py-3 font-semibold">Student</th>
+                                        <th class="px-5 py-3 font-semibold">Class</th>
+                                        <th class="px-5 py-3 font-semibold">Joined</th>
+                                        <th class="px-5 py-3 font-semibold">Parent Phone</th>
+                                        <th class="px-5 py-3 font-semibold text-right">Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="dash-recent-body" class="divide-y divide-slate-100"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- PORTAL TAB 2: STUDENT ENTRY & UPDATE FORM -->
+                <div id="portal-tab-form" class="portal-tab space-y-6">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                        <div>
+                            <h1 id="form-page-title" class="text-2xl font-bold text-slate-900">Register New Student</h1>
+                            <p class="text-sm text-slate-500">Fill out the student details below. Saving updates localStorage and triggers Excel auto-export if enabled.</p>
+                        </div>
+                        <button onclick="resetStudentForm()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold text-slate-600 bg-white border border-slate-200 hover:bg-slate-50 self-start">
+                            <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i> Clear / New
+                        </button>
+                    </div>
+
+                    <form id="student-form" class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-6 sm:p-8 space-y-6">
+                        <input type="hidden" id="form-edit-mode" value="">
+
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 mb-1.5">Student ID *</label>
+                                <input type="text" id="f-id" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500">
+                            </div>
+                            <div class="md:col-span-2">
+                                <label class="block text-xs font-semibold text-slate-700 mb-1.5">Full Name *</label>
+                                <input type="text" id="f-name" required placeholder="e.g., Aarav Sharma" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500">
+                            </div>
+
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 mb-1.5">Gender *</label>
+                                <select id="f-gender" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500">
+                                    <option value="Male">Male</option>
+                                    <option value="Female">Female</option>
+                                    <option value="Other">Other</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 mb-1.5">Date of Birth *</label>
+                                <input type="date" id="f-dob" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 mb-1.5">Blood Group</label>
+                                <select id="f-blood" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500">
+                                    <option value="">Select</option>
+                                    <option>A+</option><option>A-</option><option>B+</option><option>B-</option>
+                                    <option>AB+</option><option>AB-</option><option>O+</option><option>O-</option>
+                                </select>
+                            </div>
+
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 mb-1.5">Class / Grade *</label>
+                                <select id="f-class" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500">
+                                    <option>Grade 1</option><option>Grade 2</option><option>Grade 3</option><option>Grade 4</option>
+                                    <option>Grade 5</option><option>Grade 6</option><option>Grade 7</option><option>Grade 8</option>
+                                    <option>Grade 9</option><option>Grade 10</option><option>Grade 11</option><option>Grade 12</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 mb-1.5">Section *</label>
+                                <select id="f-section" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500">
+                                    <option>A</option><option>B</option><option>C</option><option>D</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 mb-1.5">Enrollment Status *</label>
+                                <select id="f-status" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500">
+                                    <option value="New Joinee">New Joinee</option>
+                                    <option value="Active">Active</option>
+                                    <option value="Transferred">Transferred</option>
+                                </select>
+                            </div>
+
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 mb-1.5">Joining Date *</label>
+                                <input type="date" id="f-joining" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 mb-1.5">Parent / Guardian Name *</label>
+                                <input type="text" id="f-parent" required placeholder="e.g., Rajesh Sharma" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 mb-1.5">Phone Number *</label>
+                                <input type="tel" id="f-phone" required placeholder="+91 98765 43210" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500">
+                            </div>
+
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 mb-1.5">Email Address</label>
+                                <input type="email" id="f-email" placeholder="parent@example.com" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500">
+                            </div>
+                            <div class="md:col-span-2">
+                                <label class="block text-xs font-semibold text-slate-700 mb-1.5">Residential Address</label>
+                                <input type="text" id="f-address" placeholder="Street, Area, City, PIN" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500">
+                            </div>
+                            <div class="md:col-span-3">
+                                <label class="block text-xs font-semibold text-slate-700 mb-1.5">Notes / Remarks</label>
+                                <textarea id="f-notes" rows="2" placeholder="Optional medical notes, transport route, scholarship info..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500"></textarea>
+                            </div>
+                        </div>
+
+                        <div class="pt-4 border-t border-slate-100 flex flex-wrap items-center justify-end gap-3">
+                            <button type="button" onclick="switchPortalTab('students')" class="px-5 py-2.5 rounded-xl text-sm font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 transition-colors">Cancel</button>
+                            <button type="submit" class="inline-flex items-center gap-2 px-6 py-2.5 rounded-xl text-sm font-semibold text-white bg-brand-600 hover:bg-brand-700 shadow-md shadow-brand-500/20 transition-all">
+                                <i data-lucide="save" class="w-4 h-4"></i>
+                                <span id="form-submit-text">Save Student & Sync Excel</span>
+                            </button>
+                        </div>
+                    </form>
+                </div>
+
+                <!-- PORTAL TAB 3: ALL STUDENTS DIRECTORY -->
+                <div id="portal-tab-students" class="portal-tab space-y-5">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <div>
+                            <h1 class="text-2xl font-bold text-slate-900">All Students Directory</h1>
+                            <p class="text-sm text-slate-500">Search, filter, sort, view, edit, or delete student records.</p>
+                        </div>
+                        <button onclick="openAddStudentForm()" class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-sm font-semibold shadow-sm self-start">
+                            <i data-lucide="plus" class="w-4 h-4"></i> Add Student
+                        </button>
+                    </div>
+
+                    <!-- Filters & Search -->
+                    <div class="bg-white rounded-2xl border border-slate-200/80 p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 shadow-sm">
+                        <div class="relative lg:col-span-2">
+                            <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                            <input type="text" id="dir-search" oninput="renderAllStudentsTable()" placeholder="Search by name, ID, parent, phone..." class="w-full pl-10 pr-4 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500">
+                        </div>
+                        <select id="dir-filter-class" onchange="renderAllStudentsTable()" class="px-3.5 py-2 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-brand-500/20">
+                            <option value="">All Classes</option>
+                            <option>Grade 1</option><option>Grade 2</option><option>Grade 3</option><option>Grade 4</option>
+                            <option>Grade 5</option><option>Grade 6</option><option>Grade 7</option><option>Grade 8</option>
+                            <option>Grade 9</option><option>Grade 10</option><option>Grade 11</option><option>Grade 12</option>
+                        </select>
+                        <select id="dir-filter-status" onchange="renderAllStudentsTable()" class="px-3.5 py-2 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-brand-500/20">
+                            <option value="">All Statuses</option>
+                            <option value="New Joinee">New Joinee</option>
+                            <option value="Active">Active</option>
+                            <option value="Transferred">Transferred</option>
+                        </select>
+                    </div>
+
+                    <!-- Students Table -->
+                    <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-sm text-left">
+                                <thead class="bg-slate-50 text-xs uppercase text-slate-500 border-b border-slate-100">
+                                    <tr>
+                                        <th class="px-5 py-3.5 font-semibold cursor-pointer hover:text-brand-600" onclick="sortStudents('id')">ID ↕</th>
+                                        <th class="px-5 py-3.5 font-semibold cursor-pointer hover:text-brand-600" onclick="sortStudents('name')">Student Name ↕</th>
+                                        <th class="px-5 py-3.5 font-semibold cursor-pointer hover:text-brand-600" onclick="sortStudents('class')">Class ↕</th>
+                                        <th class="px-5 py-3.5 font-semibold">Parent & Phone</th>
+                                        <th class="px-5 py-3.5 font-semibold cursor-pointer hover:text-brand-600" onclick="sortStudents('status')">Status ↕</th>
+                                        <th class="px-5 py-3.5 font-semibold text-right">Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="dir-table-body" class="divide-y divide-slate-100"></tbody>
+                            </table>
+                        </div>
+                        <div id="dir-empty-state" class="hidden p-10 text-center text-sm text-slate-500">No student records match your filters.</div>
+                    </div>
+                </div>
+
+                <!-- PORTAL TAB 4: NEW JOINEE LIST -->
+                <div id="portal-tab-new-joinees" class="portal-tab space-y-5">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <div>
+                            <h1 class="text-2xl font-bold text-slate-900">New Joinee List</h1>
+                            <p class="text-sm text-slate-500">Promote newly joined students to Active once onboarding is complete.</p>
+                        </div>
+                        <button onclick="exportNewJoineesOnly()" class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold shadow-sm self-start">
+                            <i data-lucide="file-down" class="w-4 h-4"></i> Export New Joinees (.xlsx)
+                        </button>
+                    </div>
+
+                    <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-sm text-left">
+                                <thead class="bg-emerald-50/60 text-xs uppercase text-emerald-800 border-b border-emerald-100">
+                                    <tr>
+                                        <th class="px-5 py-3.5 font-semibold">Student</th>
+                                        <th class="px-5 py-3.5 font-semibold">Class & Section</th>
+                                        <th class="px-5 py-3.5 font-semibold">Joining Date</th>
+                                        <th class="px-5 py-3.5 font-semibold">Guardian Contact</th>
+                                        <th class="px-5 py-3.5 font-semibold text-right">Action</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="new-joinees-body" class="divide-y divide-slate-100"></tbody>
+                            </table>
+                        </div>
+                        <div id="new-joinees-empty" class="hidden p-10 text-center text-sm text-slate-500">All students have been onboarded! No pending New Joinees.</div>
+                    </div>
+                </div>
+
+                <!-- PORTAL TAB 5: EXCEL SYNC HUB -->
+                <div id="portal-tab-excel" class="portal-tab space-y-6">
+                    <div>
+                        <h1 class="text-2xl font-bold text-slate-900">Excel Sync Hub</h1>
+                        <p class="text-sm text-slate-500">Export multi-sheet workbooks or import existing Excel/CSV student sheets.</p>
+                    </div>
+
+                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                        <!-- Export Controls -->
+                        <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-6 space-y-5">
+                            <div class="flex items-center gap-3">
+                                <div class="w-11 h-11 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
+                                    <i data-lucide="download" class="w-5 h-5"></i>
+                                </div>
+                                <div>
+                                    <h2 class="font-bold text-slate-900">Export to Excel (.xlsx)</h2>
+                                    <p class="text-xs text-slate-500">Includes sheets: <b>All Students</b>, <b>New Joinees</b>, and <b>School Info</b>.</p>
+                                </div>
+                            </div>
+
+                            <div class="p-4 rounded-xl bg-slate-50 border border-slate-100 flex items-center justify-between gap-4">
+                                <div>
+                                    <p class="text-sm font-semibold text-slate-800">Auto-Download Excel on Save</p>
+                                    <p class="text-xs text-slate-500">Triggers workbook download whenever a student is added/updated.</p>
+                                </div>
+                                <label class="inline-flex items-center cursor-pointer shrink-0">
+                                    <input type="checkbox" id="toggle-auto-excel-hub" class="sr-only" onchange="setAutoExcel(this.checked)">
+                                    <div class="toggle-track w-11 h-6 bg-slate-300 rounded-full relative p-0.5">
+                                        <div class="toggle-thumb w-5 h-5 bg-white rounded-full shadow-sm"></div>
+                                    </div>
+                                </label>
+                            </div>
+
+                            <div class="flex flex-col sm:flex-row gap-3">
+                                <button onclick="exportFullWorkbook()" class="flex-1 inline-flex items-center justify-center gap-2 px-4 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold shadow-sm transition-colors">
+                                    <i data-lucide="file-spreadsheet" class="w-4 h-4"></i> Download Full Workbook
+                                </button>
+                                <button onclick="exportNewJoineesOnly()" class="inline-flex items-center justify-center gap-2 px-4 py-3 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 text-sm font-semibold transition-colors">
+                                    New Joinees Only
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Import Controls -->
+                        <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-6 space-y-4">
+                            <div class="flex items-center gap-3">
+                                <div class="w-11 h-11 rounded-xl bg-brand-50 text-brand-600 flex items-center justify-center">
+                                    <i data-lucide="upload" class="w-5 h-5"></i>
+                                </div>
+                                <div>
+                                    <h2 class="font-bold text-slate-900">Import Excel / CSV File</h2>
+                                    <p class="text-xs text-slate-500">Upload a `.xlsx` or `.csv` file to merge or replace records.</p>
+                                </div>
+                            </div>
+
+                            <div class="flex items-center gap-4 text-xs font-medium text-slate-700">
+                                <label class="inline-flex items-center gap-1.5 cursor-pointer">
+                                    <input type="radio" name="import-mode" value="merge" checked class="text-brand-600"> Merge with existing
+                                </label>
+                                <label class="inline-flex items-center gap-1.5 cursor-pointer">
+                                    <input type="radio" name="import-mode" value="replace" class="text-brand-600"> Replace all records
+                                </label>
+                            </div>
+
+                            <div id="excel-dropzone" class="border-2 border-dashed border-slate-200 hover:border-brand-400 rounded-2xl p-8 text-center cursor-pointer transition-colors bg-slate-50/50">
+                                <input type="file" id="excel-file-input" accept=".xlsx,.xls,.csv" class="hidden">
+                                <i data-lucide="cloud-upload" class="w-8 h-8 text-brand-500 mx-auto mb-2"></i>
+                                <p class="text-sm font-semibold text-slate-700">Click to browse or drag & drop</p>
+                                <p class="text-xs text-slate-400 mt-1">Supports .xlsx, .xls, .csv files</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Data Utilities -->
+                    <div class="bg-white rounded-2xl border border-slate-200/80 p-5 flex flex-wrap items-center justify-between gap-4">
+                        <div>
+                            <h3 class="font-semibold text-sm text-slate-900">Sample Data & Reset</h3>
+                            <p class="text-xs text-slate-500">Restore the 8 pre-seeded students or clear all records.</p>
+                        </div>
+                        <div class="flex items-center gap-2.5">
+                            <button onclick="confirmResetSample()" class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 transition-colors">Restore Sample Data</button>
+                            <button onclick="confirmClearAll()" class="px-4 py-2 rounded-xl text-xs font-semibold text-red-600 bg-red-50 hover:bg-red-100 transition-colors">Clear All Records</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- PORTAL TAB 6: SCHOOL DETAILS & NOTICE BOARD SETTINGS -->
+                <div id="portal-tab-settings" class="portal-tab space-y-6">
+                    <div>
+                        <h1 class="text-2xl font-bold text-slate-900">School Details & Notice Settings</h1>
+                        <p class="text-sm text-slate-500">Updates here reflect immediately on the Public Official Website and Excel exports.</p>
+                    </div>
+
+                    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                        <!-- School Profile Form -->
+                        <form id="settings-school-form" class="lg:col-span-7 bg-white rounded-2xl border border-slate-200/80 shadow-sm p-6 space-y-4">
+                            <h2 class="font-bold text-slate-900 text-base border-b border-slate-100 pb-3">Official School Profile</h2>
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                <div class="sm:col-span-2">
+                                    <label class="block text-xs font-semibold text-slate-700 mb-1">School Name</label>
+                                    <input type="text" id="s-name" required class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/20">
+                                </div>
+                                <div class="sm:col-span-2">
+                                    <label class="block text-xs font-semibold text-slate-700 mb-1">Motto / Tagline</label>
+                                    <input type="text" id="s-motto" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/20">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-700 mb-1">Established Year</label>
+                                    <input type="text" id="s-est" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/20">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-700 mb-1">Academic Year</label>
+                                    <input type="text" id="s-year" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/20">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-700 mb-1">Principal Name</label>
+                                    <input type="text" id="s-principal" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/20">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-700 mb-1">Phone Number</label>
+                                    <input type="text" id="s-phone" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/20">
+                                </div>
+                                <div class="sm:col-span-2">
+                                    <label class="block text-xs font-semibold text-slate-700 mb-1">Email Address</label>
+                                    <input type="email" id="s-email" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/20">
+                                </div>
+                                <div class="sm:col-span-2">
+                                    <label class="block text-xs font-semibold text-slate-700 mb-1">Campus Address</label>
+                                    <input type="text" id="s-address" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/20">
+                                </div>
+                                <div class="sm:col-span-2">
+                                    <label class="block text-xs font-semibold text-slate-700 mb-1">Principal's Message</label>
+                                    <textarea id="s-message" rows="3" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/20"></textarea>
+                                </div>
+                            </div>
+                            <button type="submit" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-sm font-semibold shadow-sm">
+                                <i data-lucide="save" class="w-4 h-4"></i> Save School Profile
+                            </button>
+                        </form>
+
+                        <!-- Notice Board Manager -->
+                        <div class="lg:col-span-5 bg-white rounded-2xl border border-slate-200/80 shadow-sm p-6 space-y-5">
+                            <h2 class="font-bold text-slate-900 text-base border-b border-slate-100 pb-3">Manage Notice Board</h2>
+                            <form id="settings-notice-form" class="space-y-3">
+                                <input type="text" id="n-title" required placeholder="Notice Title" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/20">
+                                <div class="grid grid-cols-2 gap-2.5">
+                                    <select id="n-category" class="px-3 py-2 rounded-xl border border-slate-200 text-sm bg-white">
+                                        <option value="General">General</option>
+                                        <option value="Academic">Academic</option>
+                                        <option value="Event">Event</option>
+                                        <option value="Admissions">Admissions</option>
+                                    </select>
+                                    <input type="date" id="n-date" required class="px-3 py-2 rounded-xl border border-slate-200 text-sm">
+                                </div>
+                                <textarea id="n-content" required rows="2" placeholder="Notice description..." class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/20"></textarea>
+                                <button type="submit" class="w-full inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold">
+                                    <i data-lucide="plus" class="w-4 h-4"></i> Post Announcement
+                                </button>
+                            </form>
+
+                            <div id="settings-notices-list" class="space-y-2.5 max-h-72 overflow-y-auto pt-2"></div>
+                        </div>
+                    </div>
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <!-- ============================================================
+         MODALS: STUDENT PROFILE (PRINTABLE) & CONFIRMATION
+    ============================================================ -->
+    <div id="profile-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4 overflow-y-auto">
+        <div id="profile-modal-printable" class="bg-white rounded-3xl max-w-2xl w-full shadow-2xl overflow-hidden my-auto">
+            <div class="bg-gradient-to-r from-brand-700 to-violet-600 px-6 py-5 text-white flex items-start justify-between gap-4">
+                <div class="flex items-center gap-4">
+                    <div id="pm-avatar" class="w-16 h-16 rounded-2xl bg-white/20 border border-white/30 flex items-center justify-center text-2xl font-bold shrink-0">AS</div>
+                    <div>
+                        <div class="flex items-center gap-2 flex-wrap">
+                            <h3 id="pm-name" class="text-xl font-bold">Student Name</h3>
+                            <span id="pm-status"></span>
+                        </div>
+                        <p id="pm-id" class="text-indigo-100 text-xs sm:text-sm font-mono mt-0.5">STU-2026-001</p>
+                        <p id="pm-class" class="text-indigo-100 text-xs mt-1">Grade 10 • Section A</p>
+                    </div>
+                </div>
+                <button onclick="closeProfileModal()" class="no-print p-2 rounded-xl bg-white/10 hover:bg-white/20 text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
+            </div>
+            <div class="p-6 space-y-4">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5 text-sm">
+                    <div class="p-3 rounded-xl bg-slate-50 border border-slate-100">
+                        <p class="text-[11px] font-semibold uppercase text-slate-400">Joining Date</p>
+                        <p id="pm-joining" class="font-semibold text-slate-800 mt-0.5">-</p>
+                    </div>
+                    <div class="p-3 rounded-xl bg-slate-50 border border-slate-100">
+                        <p class="text-[11px] font-semibold uppercase text-slate-400">Date of Birth</p>
+                        <p id="pm-dob" class="font-semibold text-slate-800 mt-0.5">-</p>
+                    </div>
+                    <div class="p-3 rounded-xl bg-slate-50 border border-slate-100">
+                        <p class="text-[11px] font-semibold uppercase text-slate-400">Gender & Blood Group</p>
+                        <p id="pm-gender-blood" class="font-semibold text-slate-800 mt-0.5">-</p>
+                    </div>
+                    <div class="p-3 rounded-xl bg-slate-50 border border-slate-100">
+                        <p class="text-[11px] font-semibold uppercase text-slate-400">Parent / Guardian</p>
+                        <p id="pm-parent" class="font-semibold text-slate-800 mt-0.5">-</p>
+                    </div>
+                    <div class="p-3 rounded-xl bg-slate-50 border border-slate-100">
+                        <p class="text-[11px] font-semibold uppercase text-slate-400">Phone Number</p>
+                        <p id="pm-phone" class="font-semibold text-slate-800 mt-0.5">-</p>
+                    </div>
+                    <div class="p-3 rounded-xl bg-slate-50 border border-slate-100">
+                        <p class="text-[11px] font-semibold uppercase text-slate-400">Email</p>
+                        <p id="pm-email" class="font-semibold text-slate-800 mt-0.5 break-all">-</p>
+                    </div>
+                    <div class="sm:col-span-2 p-3 rounded-xl bg-slate-50 border border-slate-100">
+                        <p class="text-[11px] font-semibold uppercase text-slate-400">Address</p>
+                        <p id="pm-address" class="font-semibold text-slate-800 mt-0.5">-</p>
+                    </div>
+                    <div id="pm-notes-wrap" class="sm:col-span-2 p-3 rounded-xl bg-amber-50/60 border border-amber-100">
+                        <p class="text-[11px] font-semibold uppercase text-amber-700">Remarks / Notes</p>
+                        <p id="pm-notes" class="text-slate-700 mt-0.5 text-xs">-</p>
+                    </div>
+                </div>
+                <div class="no-print pt-4 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3">
+                    <button id="pm-btn-edit" class="hidden inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold text-white bg-brand-600 hover:bg-brand-700">
+                        <i data-lucide="pencil" class="w-3.5 h-3.5"></i> Edit Record
+                    </button>
+                    <div class="flex items-center gap-2 ml-auto">
+                        <button onclick="window.print()" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200">
+                            <i data-lucide="printer" class="w-3.5 h-3.5"></i> Print Profile
+                        </button>
+                        <button onclick="closeProfileModal()" class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 border border-slate-200 hover:bg-slate-50">Close</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Custom Confirmation Modal -->
+    <div id="confirm-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4">
+        <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-2xl space-y-4">
+            <div class="w-11 h-11 rounded-xl bg-red-50 text-red-600 flex items-center justify-center">
+                <i data-lucide="alert-triangle" class="w-5 h-5"></i>
+            </div>
+            <div>
+                <h3 id="confirm-title" class="text-lg font-bold text-slate-900">Confirm Action</h3>
+                <p id="confirm-msg" class="text-sm text-slate-500 mt-1">Are you sure?</p>
+            </div>
+            <div class="flex items-center justify-end gap-2 pt-2">
+                <button onclick="closeConfirmModal()" class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200">Cancel</button>
+                <button id="confirm-ok-btn" class="px-4 py-2 rounded-xl text-xs font-semibold text-white bg-red-600 hover:bg-red-700">Confirm</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Container -->
+    <div id="toast-container" class="fixed bottom-5 right-5 z-[60] flex flex-col gap-2 max-w-xs w-full pointer-events-none"></div>
+
+    <!-- ============================================================
+         APPLICATION SCRIPT
+    ============================================================ -->
+    <script>
+        // --- Storage Keys ---
+        const KEYS = {
+            students: 'edusync_v2_students',
+            school: 'edusync_v2_school',
+            notices: 'edusync_v2_notices',
+            session: 'edusync_v2_session',
+            autoExcel: 'edusync_v2_auto_excel'
+        };
+
+        // --- Demo Staff Accounts ---
+        const STAFF_ACCOUNTS = [
+            { email: 'admin@school.edu', password: 'admin123', name: 'Dr. Meenakshi Sundaram', role: 'Admin / Principal', initials: 'MS' },
+            { email: 'staff@school.edu', password: 'staff123', name: 'Karthik Subramanian', role: 'Admissions Staff', initials: 'KS' }
+        ];
+
+        // --- Default Pre-Seeded Data ---
+        const DEFAULT_SCHOOL = {
+            name: 'Green Valley International School',
+            motto: 'Empowering Minds, Shaping Futures with Excellence, Innovation, and Integrity.',
+            est: '1998',
+            year: '2026–2027',
+            principal: 'Dr. Meenakshi Sundaram',
+            message: 'Our mission is to nurture curious, compassionate, and resilient learners equipped for a rapidly evolving world. We blend academic rigor with values, creativity, and hands-on discovery so every child thrives.',
+            address: '12 Education Avenue, Maraimalai Nagar, Chennai 603209',
+            phone: '+91 44 2745 8900',
+            email: 'admissions@greenvalleyschool.edu.in'
+        };
+
+        const DEFAULT_NOTICES = [
+            {
+                id: 'n1',
+                title: 'Admissions Open for Academic Year 2026–2027',
+                category: 'Admissions',
+                date: '2026-12-20',
+                content: 'Applications are invited for Grades 1 to 11. Visit the admissions office between 9:00 AM and 4:00 PM for campus tours and registration.'
+            },
+            {
+                id: 'n2',
+                title: 'Annual Science & Robotics Exhibition',
+                category: 'Event',
+                date: '2026-12-15',
+                content: 'Scheduled for January 24, 2027 in the Main Auditorium. All students from Grades 6–12 are encouraged to showcase innovative STEM projects.'
+            },
+            {
+                id: 'n3',
+                title: 'Parent-Teacher Interactive Session',
+                category: 'Academic',
+                date: '2026-12-10',
+                content: 'Term II progress discussions will be held on Saturday, January 16, 2027. Kindly check with class teachers for assigned time slots.'
+            }
+        ];
+
+        const DEFAULT_STUDENTS = [
+            { id: 'STU-2026-001', name: 'Aarav Sharma', gender: 'Male', dob: '2011-04-12', blood: 'O+', class: 'Grade 10', section: 'A', status: 'Active', joiningDate: '2022-06-05', parent: 'Rajesh Sharma', phone: '+91 98765 43210', email: 'rajesh.sharma@example.com', address: '42 Lakeview Road, Chennai', notes: 'School basketball team captain.' },
+            { id: 'STU-2026-002', name: 'Ananya Nair', gender: 'Female', dob: '2012-08-22', blood: 'A+', class: 'Grade 9', section: 'B', status: 'New Joinee', joiningDate: '2026-12-28', parent: 'Suresh Nair', phone: '+91 98401 22334', email: 'suresh.nair@example.com', address: '18 Anna Nagar, Chennai', notes: 'Transfer from Kerala CBSE school.' },
+            { id: 'STU-2026-003', name: 'Rohan Verma', gender: 'Male', dob: '2013-11-05', blood: 'B+', class: 'Grade 8', section: 'A', status: 'Active', joiningDate: '2023-06-10', parent: 'Amit Verma', phone: '+91 99402 55667', email: 'amit.verma@example.com', address: '7 Velachery Main Rd, Chennai', notes: '' },
+            { id: 'STU-2026-004', name: 'Diya Krishnan', gender: 'Female', dob: '2014-02-18', blood: 'AB+', class: 'Grade 7', section: 'C', status: 'New Joinee', joiningDate: '2026-12-26', parent: 'Lakshmi Krishnan', phone: '+91 97890 11223', email: 'lakshmi.k@example.com', address: '9 GST Road, Maraimalai Nagar', notes: 'Opted for Bus Route #4.' },
+            { id: 'STU-2026-005', name: 'Kabir Patel', gender: 'Male', dob: '2010-06-30', blood: 'O-', class: 'Grade 11', section: 'A', status: 'Active', joiningDate: '2021-06-01', parent: 'Manish Patel', phone: '+91 90031 77889', email: 'manish.patel@example.com', address: '31 Adyar, Chennai', notes: 'Science Stream - Computer Science.' },
+            { id: 'STU-2026-006', name: 'Sneha Reddy', gender: 'Female', dob: '2015-01-14', blood: 'B+', class: 'Grade 6', section: 'A', status: 'Active', joiningDate: '2024-06-08', parent: 'Prakash Reddy', phone: '+91 98412 99887', email: 'prakash.reddy@example.com', address: '55 Tambaram East, Chennai', notes: '' },
+            { id: 'STU-2026-007', name: 'Vikramaditya Rao', gender: 'Male', dob: '2011-09-25', blood: 'A-', class: 'Grade 10', section: 'B', status: 'New Joinee', joiningDate: '2026-12-29', parent: 'Venkat Rao', phone: '+91 96001 44556', email: 'venkat.rao@example.com', address: '21 Guindy, Chennai', notes: 'National Olympiad participant.' },
+            { id: 'STU-2026-008', name: 'Meera Iyer', gender: 'Female', dob: '2012-03-09', blood: 'O+', class: 'Grade 9', section: 'A', status: 'Transferred', joiningDate: '2022-06-12', parent: 'Subramanian Iyer', phone: '+91 94440 33221', email: 'subbu.iyer@example.com', address: '14 Mylapore, Chennai', notes: 'Relocated to Bengaluru.' }
+        ];
+
+        // --- App State ---
+        let students = [];
+        let schoolInfo = { ...DEFAULT_SCHOOL };
+        let notices = [];
+        let currentUser = null;
+        let autoExcelEnabled = true;
+        let sortConfig = { key: 'id', dir: 'asc' };
+
+        // --- Safe Icon Refresh Helper ---
+        function safeCreateIcons() {
+            try {
+                if (typeof lucide !== 'undefined' && lucide.createIcons) {
+                    lucide.createIcons();
+                }
+            } catch (err) {
+                console.warn('Lucide icons unavailable:', err);
+            }
+        }
+
+        // --- Boot ---
+        document.addEventListener('DOMContentLoaded', () => {
+            try { loadState(); } catch (err) { console.error('State load error:', err); }
+            try { bindEvents(); } catch (err) { console.error('Event binding error:', err); }
+            try { renderPublicSite(); } catch (err) { console.error('Public render error:', err); }
+            try { updateStaffHeaderUI(); } catch (err) { console.error('Header UI error:', err); }
+            try { if (currentUser) renderPortalAll(); } catch (err) { console.error('Portal render error:', err); }
+            safeCreateIcons();
+        });
+
+        function loadState() {
+            try {
+                const s = localStorage.getItem(KEYS.students);
+                students = s ? JSON.parse(s) : [...DEFAULT_STUDENTS];
+                if (!s) localStorage.setItem(KEYS.students, JSON.stringify(students));
+
+                const sc = localStorage.getItem(KEYS.school);
+                schoolInfo = sc ? { ...DEFAULT_SCHOOL, ...JSON.parse(sc) } : { ...DEFAULT_SCHOOL };
+                if (!sc) localStorage.setItem(KEYS.school, JSON.stringify(schoolInfo));
+
+                const nt = localStorage.getItem(KEYS.notices);
+                notices = nt ? JSON.parse(nt) : [...DEFAULT_NOTICES];
+                if (!nt) localStorage.setItem(KEYS.notices, JSON.stringify(notices));
+
+                const sess = localStorage.getItem(KEYS.session);
+                currentUser = sess ? JSON.parse(sess) : null;
+
+                const ae = localStorage.getItem(KEYS.autoExcel);
+                autoExcelEnabled = ae === null ? true : ae === 'true';
+                syncAutoExcelCheckboxes();
+            } catch (err) {
+                console.warn('localStorage unavailable, using in-memory defaults:', err);
+                students = [...DEFAULT_STUDENTS];
+                schoolInfo = { ...DEFAULT_SCHOOL };
+                notices = [...DEFAULT_NOTICES];
+                currentUser = null;
+                autoExcelEnabled = true;
+            }
+        }
+
+        function saveStudents() {
+            try { localStorage.setItem(KEYS.students, JSON.stringify(students)); } catch (err) { console.warn(err); }
+        }
+
+        function saveSchool() {
+            try { localStorage.setItem(KEYS.school, JSON.stringify(schoolInfo)); } catch (err) { console.warn(err); }
+        }
+
+        function saveNotices() {
+            try { localStorage.setItem(KEYS.notices, JSON.stringify(notices)); } catch (err) { console.warn(err); }
+        }
+
+        // --- View Routing (Global Scope) ---
+        function showView(viewId) {
+            if (viewId === 'portalView' && !currentUser) viewId = 'loginView';
+            document.querySelectorAll('.view-section').forEach(el => {
+                el.classList.remove('active');
+                el.classList.add('hidden');
+            });
+            const target = document.getElementById(viewId);
+            if (target) {
+                target.classList.remove('hidden');
+                target.classList.add('active');
+            }
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+            if (viewId === 'publicView') {
+                try { renderPublicSite(); } catch (err) { console.error(err); }
+            }
+            if (viewId === 'portalView') {
+                try { renderPortalAll(); } catch (err) { console.error(err); }
+            }
+            safeCreateIcons();
+        }
+
+        function openLogin() {
+            if (currentUser) {
+                showView('portalView');
+                switchPortalTab('dashboard');
+            } else {
+                const errBox = document.getElementById('login-error');
+                if (errBox) errBox.classList.add('hidden');
+                showView('loginView');
+            }
+        }
+
+        function handleStaffLoginNav() {
+            openLogin();
+        }
+
+        function toggleMobilePublicNav() {
+            document.getElementById('pub-mobile-nav').classList.toggle('hidden');
+        }
+
+        function togglePortalSidebar() {
+            const sb = document.getElementById('portal-sidebar');
+            const ov = document.getElementById('portal-sidebar-overlay');
+            sb.classList.toggle('-translate-x-full');
+            ov.classList.toggle('hidden');
+        }
+
+        function switchPortalTab(tabName) {
+            document.querySelectorAll('.portal-tab').forEach(el => el.classList.remove('active'));
+            document.getElementById(`portal-tab-${tabName}`).classList.add('active');
+            document.querySelectorAll('.portal-nav-btn').forEach(btn => {
+                if (btn.dataset.portalTab === tabName) {
+                    btn.className = 'portal-nav-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-semibold transition-all bg-brand-50 text-brand-700';
+                } else {
+                    btn.className = 'portal-nav-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-50 hover:text-slate-900 transition-all';
+                }
+            });
+            // Close mobile sidebar after click
+            if (window.innerWidth < 1024) {
+                document.getElementById('portal-sidebar').classList.add('-translate-x-full');
+                document.getElementById('portal-sidebar-overlay').classList.add('hidden');
+            }
+            lucide.createIcons();
+        }
+
+        // --- Staff Authentication ---
+        function fillDemoLogin(email, pass) {
+            document.getElementById('login-email').value = email;
+            document.getElementById('login-password').value = pass;
+            document.getElementById('login-error').classList.add('hidden');
+        }
+
+        function togglePasswordVisibility() {
+            const input = document.getElementById('login-password');
+            const icon = document.getElementById('login-eye-icon');
+            if (input.type === 'password') {
+                input.type = 'text';
+                icon.setAttribute('data-lucide', 'eye-off');
+            } else {
+                input.type = 'password';
+                icon.setAttribute('data-lucide', 'eye');
+            }
+            lucide.createIcons();
+        }
+
+        function updateStaffHeaderUI() {
+            const btnText = document.getElementById('pub-staff-btn-text');
+            if (currentUser) {
+                btnText.textContent = 'Go to Staff Portal';
+                document.getElementById('portal-user-name').textContent = currentUser.name;
+                document.getElementById('portal-user-role').textContent = currentUser.role;
+                document.getElementById('portal-user-avatar').textContent = currentUser.initials;
+            } else {
+                btnText.textContent = 'Staff Login';
+            }
+        }
+
+        function logoutStaff() {
+            currentUser = null;
+            localStorage.removeItem(KEYS.session);
+            updateStaffHeaderUI();
+            showToast('Logged Out', 'You have safely signed out of the Staff Portal.', 'info');
+            showView('publicView');
+        }
+
+        // --- Public Site Rendering ---
+        function renderPublicSite() {
+            document.getElementById('pub-nav-school-name').textContent = schoolInfo.name;
+            document.getElementById('pub-nav-est').textContent = schoolInfo.est;
+            document.getElementById('pub-hero-name').textContent = schoolInfo.name;
+            document.getElementById('pub-hero-motto').textContent = `"${schoolInfo.motto}"`;
+            document.getElementById('pub-hero-year').textContent = schoolInfo.year;
+            document.getElementById('pub-card-est').textContent = schoolInfo.est;
+            document.getElementById('pub-stat-students').textContent = students.length;
+            document.getElementById('pub-about-est').textContent = schoolInfo.est;
+            document.getElementById('pub-about-name').textContent = schoolInfo.name;
+            document.getElementById('pub-principal-name').textContent = schoolInfo.principal;
+            document.getElementById('pub-principal-initials').textContent = getInitials(schoolInfo.principal);
+            document.getElementById('pub-principal-message').textContent = `"${schoolInfo.message}"`;
+            document.getElementById('pub-adm-year').textContent = schoolInfo.year;
+            document.getElementById('pub-footer-name').textContent = schoolInfo.name;
+            document.getElementById('pub-footer-copy-name').textContent = schoolInfo.name;
+            document.getElementById('pub-footer-motto').textContent = `"${schoolInfo.motto}"`;
+            document.getElementById('pub-footer-address').textContent = schoolInfo.address;
+            document.getElementById('pub-footer-phone').textContent = schoolInfo.phone;
+            document.getElementById('pub-footer-email').textContent = schoolInfo.email;
+            const locParts = schoolInfo.address.split(',');
+            document.getElementById('pub-card-location').textContent = locParts.slice(-2).join(',').trim() || schoolInfo.address;
+
+            const nList = document.getElementById('pub-notices-list');
+            if (notices.length === 0) {
+                nList.innerHTML = `<div class="p-6 rounded-2xl bg-slate-50 text-sm text-slate-500 text-center">No announcements posted right now.</div>`;
+            } else {
+                nList.innerHTML = notices.map(n => `
+                    <div class="p-5 rounded-2xl bg-slate-50 border border-slate-200/70 hover:border-brand-200 transition-colors">
+                        <div class="flex items-center justify-between gap-2 mb-1.5">
+                            <span class="text-[11px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-brand-100 text-brand-700">${escapeHtml(n.category)}</span>
+                            <span class="text-xs text-slate-400 font-medium">${escapeHtml(n.date)}</span>
+                        </div>
+                        <h3 class="font-bold text-slate-900 text-base">${escapeHtml(n.title)}</h3>
+                        <p class="text-sm text-slate-600 mt-1 leading-relaxed">${escapeHtml(n.content)}</p>
+                    </div>
+                `).join('');
+            }
+        }
+
+        // --- Portal Rendering ---
+        function renderPortalAll() {
+            const newJoinees = students.filter(s => s.status === 'New Joinee');
+            const active = students.filter(s => s.status === 'Active');
+            const transferred = students.filter(s => s.status === 'Transferred');
+
+            document.getElementById('kpi-total').textContent = students.length;
+            document.getElementById('kpi-active').textContent = active.length;
+            document.getElementById('kpi-new').textContent = newJoinees.length;
+            document.getElementById('kpi-transferred').textContent = transferred.length;
+            document.getElementById('nav-badge-all').textContent = students.length;
+            document.getElementById('nav-badge-new').textContent = newJoinees.length;
+
+            // Dashboard Recent New Joinees
+            const dashBody = document.getElementById('dash-recent-body');
+            if (newJoinees.length === 0) {
+                dashBody.innerHTML = `<tr><td colspan="5" class="px-5 py-8 text-center text-slate-500 text-sm">No new joinees yet.</td></tr>`;
+            } else {
+                dashBody.innerHTML = newJoinees.slice(0, 5).map(s => `
+                    <tr class="hover:bg-slate-50/70 transition-colors">
+                        <td class="px-5 py-3.5">
+                            <div class="flex items-center gap-3">
+                                <div class="w-9 h-9 rounded-full bg-emerald-100 text-emerald-700 font-bold text-xs flex items-center justify-center shrink-0">${getInitials(s.name)}</div>
+                                <div>
+                                    <p class="font-semibold text-slate-900">${escapeHtml(s.name)}</p>
+                                    <p class="text-xs text-slate-400 font-mono">${escapeHtml(s.id)}</p>
+                                </div>
+                            </div>
+                        </td>
+                        <td class="px-5 py-3.5 text-slate-700">${escapeHtml(s.class)} - ${escapeHtml(s.section)}</td>
+                        <td class="px-5 py-3.5 text-slate-500 text-xs">${escapeHtml(s.joiningDate)}</td>
+                        <td class="px-5 py-3.5 text-slate-700 text-xs">${escapeHtml(s.phone)}</td>
+                        <td class="px-5 py-3.5 text-right whitespace-nowrap">
+                            <button onclick="openProfileModal('${s.id}')" class="p-1.5 rounded-lg text-slate-500 hover:bg-brand-50 hover:text-brand-600" title="View"><i data-lucide="eye" class="w-4 h-4"></i></button>
+                            <button onclick="promoteStudent('${s.id}')" class="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 hover:bg-emerald-100 text-xs font-semibold ml-1">Promote</button>
+                        </td>
+                    </tr>
+                `).join('');
+            }
+
+            renderAllStudentsTable();
+            renderNewJoineesTable();
+            populateSchoolSettingsForm();
+            lucide.createIcons();
+        }
+
+        function renderAllStudentsTable() {
+            const q = (document.getElementById('dir-search')?.value || '').toLowerCase();
+            const cls = document.getElementById('dir-filter-class')?.value || '';
+            const st = document.getElementById('dir-filter-status')?.value || '';
+
+            let filtered = students.filter(s => {
+                const matchQ = !q || s.name.toLowerCase().includes(q) || s.id.toLowerCase().includes(q) || (s.parent || '').toLowerCase().includes(q) || (s.phone || '').toLowerCase().includes(q);
+                const matchCls = !cls || s.class === cls;
+                const matchSt = !st || s.status === st;
+                return matchQ && matchCls && matchSt;
+            });
+
+            filtered.sort((a, b) => {
+                const va = String(a[sortConfig.key] || '').toLowerCase();
+                const vb = String(b[sortConfig.key] || '').toLowerCase();
+                return sortConfig.dir === 'asc' ? va.localeCompare(vb) : vb.localeCompare(va);
+            });
+
+            const tbody = document.getElementById('dir-table-body');
+            const empty = document.getElementById('dir-empty-state');
+            if (filtered.length === 0) {
+                tbody.innerHTML = '';
+                empty.classList.remove('hidden');
+            } else {
+                empty.classList.add('hidden');
+                tbody.innerHTML = filtered.map(s => `
+                    <tr class="hover:bg-slate-50/80 transition-colors">
+                        <td class="px-5 py-3.5 font-mono text-xs font-semibold text-slate-600">${escapeHtml(s.id)}</td>
+                        <td class="px-5 py-3.5">
+                            <button onclick="openProfileModal('${s.id}')" class="font-semibold text-slate-900 hover:text-brand-600 text-left">${escapeHtml(s.name)}</button>
+                            <p class="text-xs text-slate-400">${escapeHtml(s.gender)} • Joined ${escapeHtml(s.joiningDate)}</p>
+                        </td>
+                        <td class="px-5 py-3.5 text-slate-700 font-medium">${escapeHtml(s.class)} - ${escapeHtml(s.section)}</td>
+                        <td class="px-5 py-3.5">
+                            <p class="text-xs font-medium text-slate-800">${escapeHtml(s.parent)}</p>
+                            <p class="text-xs text-slate-500">${escapeHtml(s.phone)}</p>
+                        </td>
+                        <td class="px-5 py-3.5">${getStatusBadge(s.status)}</td>
+                        <td class="px-5 py-3.5 text-right whitespace-nowrap">
+                            <button onclick="openProfileModal('${s.id}')" title="View Profile" class="p-2 rounded-lg text-slate-500 hover:text-brand-600 hover:bg-brand-50"><i data-lucide="eye" class="w-4 h-4"></i></button>
+                            <button onclick="editStudent('${s.id}')" title="Edit" class="p-2 rounded-lg text-slate-500 hover:text-brand-600 hover:bg-brand-50"><i data-lucide="pencil" class="w-4 h-4"></i></button>
+                            <button onclick="confirmDeleteStudent('${s.id}')" title="Delete" class="p-2 rounded-lg text-slate-500 hover:text-red-600 hover:bg-red-50"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+                        </td>
+                    </tr>
+                `).join('');
+            }
+            lucide.createIcons();
+        }
+
+        function sortStudents(key) {
+            if (sortConfig.key === key) sortConfig.dir = sortConfig.dir === 'asc' ? 'desc' : 'asc';
+            else { sortConfig.key = key; sortConfig.dir = 'asc'; }
+            renderAllStudentsTable();
+        }
+
+        function renderNewJoineesTable() {
+            const list = students.filter(s => s.status === 'New Joinee');
+            const tbody = document.getElementById('new-joinees-body');
+            const empty = document.getElementById('new-joinees-empty');
+            if (list.length === 0) {
+                tbody.innerHTML = '';
+                empty.classList.remove('hidden');
+            } else {
+                empty.classList.add('hidden');
+                tbody.innerHTML = list.map(s => `
+                    <tr class="hover:bg-emerald-50/30 transition-colors">
+                        <td class="px-5 py-3.5">
+                            <p class="font-semibold text-slate-900">${escapeHtml(s.name)}</p>
+                            <p class="text-xs font-mono text-slate-400">${escapeHtml(s.id)}</p>
+                        </td>
+                        <td class="px-5 py-3.5 text-slate-700">${escapeHtml(s.class)} - ${escapeHtml(s.section)}</td>
+                        <td class="px-5 py-3.5 text-xs text-slate-600">${escapeHtml(s.joiningDate)}</td>
+                        <td class="px-5 py-3.5">
+                            <p class="text-xs font-medium text-slate-800">${escapeHtml(s.parent)}</p>
+                            <p class="text-xs text-slate-500">${escapeHtml(s.phone)}</p>
+                        </td>
+                        <td class="px-5 py-3.5 text-right whitespace-nowrap space-x-1.5">
+                            <button onclick="openProfileModal('${s.id}')" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200">View</button>
+                            <button onclick="promoteStudent('${s.id}')" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-700 shadow-sm">
+                                <i data-lucide="check" class="w-3.5 h-3.5"></i> Promote to Active
+                            </button>
+                        </td>
+                    </tr>
+                `).join('');
+            }
+            lucide.createIcons();
+        }
+
+        // --- Student CRUD ---
+        function generateNextId() {
+            const nums = students.map(s => parseInt((s.id || '').replace(/\D/g, '').slice(-3), 10) || 0);
+            const next = (nums.length ? Math.max(...nums) : 0) + 1;
+            return `STU-2026-${String(next).padStart(3, '0')}`;
+        }
+
+        function openAddStudentForm() {
+            resetStudentForm();
+            switchPortalTab('form');
+        }
+
+        function resetStudentForm() {
+            document.getElementById('student-form').reset();
+            document.getElementById('form-edit-mode').value = '';
+            document.getElementById('form-page-title').textContent = 'Register New Student';
+            document.getElementById('form-submit-text').textContent = 'Save Student & Sync Excel';
+            document.getElementById('f-id').value = generateNextId();
+            document.getElementById('f-id').readOnly = false;
+            document.getElementById('f-joining').value = new Date().toISOString().split('T')[0];
+            document.getElementById('f-status').value = 'New Joinee';
+        }
+
+        function editStudent(id) {
+            const s = students.find(x => x.id === id);
+            if (!s) return;
+            document.getElementById('form-edit-mode').value = s.id;
+            document.getElementById('form-page-title').textContent = `Edit Student: ${s.name}`;
+            document.getElementById('form-submit-text').textContent = 'Update Student & Sync Excel';
+            document.getElementById('f-id').value = s.id;
+            document.getElementById('f-id').readOnly = true;
+            document.getElementById('f-name').value = s.name;
+            document.getElementById('f-gender').value = s.gender || 'Male';
+            document.getElementById('f-dob').value = s.dob || '';
+            document.getElementById('f-blood').value = s.blood || '';
+            document.getElementById('f-class').value = s.class;
+            document.getElementById('f-section').value = s.section;
+            document.getElementById('f-status').value = s.status;
+            document.getElementById('f-joining').value = s.joiningDate || '';
+            document.getElementById('f-parent').value = s.parent || '';
+            document.getElementById('f-phone').value = s.phone || '';
+            document.getElementById('f-email').value = s.email || '';
+            document.getElementById('f-address').value = s.address || '';
+            document.getElementById('f-notes').value = s.notes || '';
+            switchPortalTab('form');
+        }
+
+        function promoteStudent(id) {
+            const s = students.find(x => x.id === id);
+            if (!s) return;
+            s.status = 'Active';
+            saveStudents();
+            renderPortalAll();
+            renderPublicSite();
+            showToast('Promoted to Active', `${s.name} is now an Active student.`, 'success');
+            if (autoExcelEnabled) exportFullWorkbook(true);
+        }
+
+        function confirmDeleteStudent(id) {
+            const s = students.find(x => x.id === id);
+            if (!s) return;
+            openConfirmModal(`Delete ${s.name}?`, `This will permanently remove ${s.id} from the directory.`, () => {
+                students = students.filter(x => x.id !== id);
+                saveStudents();
+                renderPortalAll();
+                renderPublicSite();
+                showToast('Record Deleted', `${s.name} has been removed.`, 'warning');
+            });
+        }
+
+        // --- School Settings & Notices ---
+        function populateSchoolSettingsForm() {
+            document.getElementById('s-name').value = schoolInfo.name;
+            document.getElementById('s-motto').value = schoolInfo.motto;
+            document.getElementById('s-est').value = schoolInfo.est;
+            document.getElementById('s-year').value = schoolInfo.year;
+            document.getElementById('s-principal').value = schoolInfo.principal;
+            document.getElementById('s-phone').value = schoolInfo.phone;
+            document.getElementById('s-email').value = schoolInfo.email;
+            document.getElementById('s-address').value = schoolInfo.address;
+            document.getElementById('s-message').value = schoolInfo.message;
+            document.getElementById('n-date').value = new Date().toISOString().split('T')[0];
+
+            const list = document.getElementById('settings-notices-list');
+            if (notices.length === 0) {
+                list.innerHTML = `<p class="text-xs text-slate-400 text-center py-4">No notices posted.</p>`;
+            } else {
+                list.innerHTML = notices.map(n => `
+                    <div class="p-3 rounded-xl bg-slate-50 border border-slate-100 flex items-start justify-between gap-2">
+                        <div class="min-w-0">
+                            <p class="text-xs font-bold text-slate-800 truncate">${escapeHtml(n.title)}</p>
+                            <p class="text-[11px] text-slate-500">${escapeHtml(n.category)} • ${escapeHtml(n.date)}</p>
+                        </div>
+                        <button onclick="deleteNotice('${n.id}')" class="p-1.5 rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50 shrink-0"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+                    </div>
+                `).join('');
+            }
+        }
+
+        function deleteNotice(id) {
+            notices = notices.filter(n => n.id !== id);
+            saveNotices();
+            populateSchoolSettingsForm();
+            renderPublicSite();
+            showToast('Notice Deleted', 'Removed from the public notice board.', 'info');
+            lucide.createIcons();
+        }
+
+        // --- Excel Sync Engine (SheetJS) ---
+        function setAutoExcel(val) {
+            autoExcelEnabled = Boolean(val);
+            localStorage.setItem(KEYS.autoExcel, String(autoExcelEnabled));
+            syncAutoExcelCheckboxes();
+            showToast('Auto-Sync Updated', autoExcelEnabled ? 'Excel workbook will auto-download on save.' : 'Auto-download disabled.', 'info');
+        }
+
+        function syncAutoExcelCheckboxes() {
+            const top = document.getElementById('toggle-auto-excel-top');
+            const hub = document.getElementById('toggle-auto-excel-hub');
+            const badge = document.getElementById('topbar-sync-badge');
+            if (top) top.checked = autoExcelEnabled;
+            if (hub) hub.checked = autoExcelEnabled;
+            if (badge) {
+                badge.innerHTML = autoExcelEnabled
+                    ? `<span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> ON`
+                    : `<span class="w-1.5 h-1.5 rounded-full bg-slate-400"></span> OFF`;
+                badge.className = autoExcelEnabled
+                    ? 'inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200'
+                    : 'inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-600 border border-slate-200';
+            }
+        }
+
+        function formatForExcel(s) {
+            return {
+                'Student ID': s.id,
+                'Full Name': s.name,
+                'Gender': s.gender || '',
+                'Date of Birth': s.dob || '',
+                'Blood Group': s.blood || '',
+                'Class': s.class,
+                'Section': s.section,
+                'Status': s.status,
+                'Joining Date': s.joiningDate || '',
+                'Parent / Guardian': s.parent || '',
+                'Phone Number': s.phone || '',
+                'Email': s.email || '',
+                'Address': s.address || '',
+                'Notes': s.notes || ''
+            };
+        }
+
+        function exportFullWorkbook(silent = false) {
+            if (typeof XLSX === 'undefined') {
+                if (!silent) showToast('Excel Library Unavailable', 'SheetJS CDN could not load. Please check your internet connection.', 'error');
+                return;
+            }
+            const wb = XLSX.utils.book_new();
+            const wsAll = XLSX.utils.json_to_sheet(students.map(formatForExcel));
+            const wsNew = XLSX.utils.json_to_sheet(students.filter(s => s.status === 'New Joinee').map(formatForExcel));
+            const wsSchool = XLSX.utils.json_to_sheet([{
+                'School Name': schoolInfo.name,
+                'Motto': schoolInfo.motto,
+                'Established': schoolInfo.est,
+                'Academic Year': schoolInfo.year,
+                'Principal': schoolInfo.principal,
+                'Address': schoolInfo.address,
+                'Phone': schoolInfo.phone,
+                'Email': schoolInfo.email
+            }]);
+            XLSX.utils.book_append_sheet(wb, wsAll, 'All Students');
+            XLSX.utils.book_append_sheet(wb, wsNew, 'New Joinees');
+            XLSX.utils.book_append_sheet(wb, wsSchool, 'School Info');
+            XLSX.writeFile(wb, 'School_Students.xlsx');
+            if (!silent) showToast('Excel Exported', `Downloaded School_Students.xlsx (${students.length} students).`, 'success');
+        }
+
+        function exportNewJoineesOnly() {
+            if (typeof XLSX === 'undefined') {
+                showToast('Excel Library Unavailable', 'SheetJS CDN could not load. Please check your internet connection.', 'error');
+                return;
+            }
+            const list = students.filter(s => s.status === 'New Joinee');
+            const wb = XLSX.utils.book_new();
+            const ws = XLSX.utils.json_to_sheet(list.map(formatForExcel));
+            XLSX.utils.book_append_sheet(wb, ws, 'New Joinees');
+            XLSX.writeFile(wb, 'New_Joinees.xlsx');
+            showToast('Excel Exported', `Downloaded New_Joinees.xlsx (${list.length} records).`, 'success');
+        }
+
+        function handleExcelImport(file) {
+            if (!file) return;
+            if (typeof XLSX === 'undefined') {
+                showToast('Excel Library Unavailable', 'SheetJS CDN could not load. Please check your internet connection.', 'error');
+                return;
+            }
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                try {
+                    const data = new Uint8Array(e.target.result);
+                    const wb = XLSX.read(data, { type: 'array' });
+                    const sheet = wb.Sheets[wb.SheetNames[0]];
+                    const rows = XLSX.utils.sheet_to_json(sheet);
+                    if (!rows.length) {
+                        showToast('Empty File', 'No rows found in the uploaded spreadsheet.', 'warning');
+                        return;
+                    }
+                    const imported = rows.map((r, i) => ({
+                        id: String(r['Student ID'] || r.id || `STU-IMP-${i + 1}`),
+                        name: String(r['Full Name'] || r.name || 'Unnamed Student'),
+                        gender: String(r['Gender'] || r.gender || 'Male'),
+                        dob: String(r['Date of Birth'] || r.dob || ''),
+                        blood: String(r['Blood Group'] || r.blood || ''),
+                        class: String(r['Class'] || r.class || 'Grade 1'),
+                        section: String(r['Section'] || r.section || 'A'),
+                        status: String(r['Status'] || r.status || 'New Joinee'),
+                        joiningDate: String(r['Joining Date'] || r.joiningDate || new Date().toISOString().split('T')[0]),
+                        parent: String(r['Parent / Guardian'] || r.parent || ''),
+                        phone: String(r['Phone Number'] || r.phone || ''),
+                        email: String(r['Email'] || r.email || ''),
+                        address: String(r['Address'] || r.address || ''),
+                        notes: String(r['Notes'] || r.notes || '')
+                    }));
+                    const mode = document.querySelector('input[name="import-mode"]:checked').value;
+                    if (mode === 'replace') {
+                        students = imported;
+                    } else {
+                        const map = new Map(students.map(s => [s.id, s]));
+                        imported.forEach(s => map.set(s.id, s));
+                        students = Array.from(map.values());
+                    }
+                    saveStudents();
+                    renderPortalAll();
+                    renderPublicSite();
+                    showToast('Import Successful', `Imported ${imported.length} rows (${mode} mode).`, 'success');
+                } catch (err) {
+                    console.error(err);
+                    showToast('Import Failed', 'Could not parse the uploaded Excel/CSV file.', 'error');
+                }
+            };
+            reader.readAsArrayBuffer(file);
+        }
+
+        function confirmResetSample() {
+            openConfirmModal('Restore Sample Data?', 'This replaces current student records with the 8 default sample students.', () => {
+                students = [...DEFAULT_STUDENTS];
+                saveStudents();
+                renderPortalAll();
+                renderPublicSite();
+                showToast('Sample Data Restored', '8 default students loaded.', 'success');
+            });
+        }
+
+        function confirmClearAll() {
+            openConfirmModal('Clear All Records?', 'This will delete every student record from localStorage.', () => {
+                students = [];
+                saveStudents();
+                renderPortalAll();
+                renderPublicSite();
+                showToast('Cleared', 'All student records removed.', 'warning');
+            });
+        }
+
+        // --- Profile & Confirm Modals ---
+        function openProfileModal(id) {
+            const s = students.find(x => x.id === id);
+            if (!s) return;
+            document.getElementById('pm-avatar').textContent = getInitials(s.name);
+            document.getElementById('pm-name').textContent = s.name;
+            document.getElementById('pm-id').textContent = s.id;
+            document.getElementById('pm-class').textContent = `${s.class} • Section ${s.section}`;
+            document.getElementById('pm-status').innerHTML = getStatusBadge(s.status);
+            document.getElementById('pm-joining').textContent = s.joiningDate || '-';
+            document.getElementById('pm-dob').textContent = s.dob || '-';
+            document.getElementById('pm-gender-blood').textContent = `${s.gender || '-'}${s.blood ? ' • ' + s.blood : ''}`;
+            document.getElementById('pm-parent').textContent = s.parent || '-';
+            document.getElementById('pm-phone').textContent = s.phone || '-';
+            document.getElementById('pm-email').textContent = s.email || 'Not provided';
+            document.getElementById('pm-address').textContent = s.address || 'Not provided';
+
+            const notesWrap = document.getElementById('pm-notes-wrap');
+            if (s.notes) {
+                notesWrap.classList.remove('hidden');
+                document.getElementById('pm-notes').textContent = s.notes;
+            } else {
+                notesWrap.classList.add('hidden');
+            }
+
+            const editBtn = document.getElementById('pm-btn-edit');
+            if (currentUser) {
+                editBtn.classList.remove('hidden');
+                editBtn.onclick = () => {
+                    closeProfileModal();
+                    showView('portalView');
+                    editStudent(s.id);
+                };
+            } else {
+                editBtn.classList.add('hidden');
+            }
+
+            const modal = document.getElementById('profile-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            lucide.createIcons();
+        }
+
+        function closeProfileModal() {
+            const modal = document.getElementById('profile-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function openConfirmModal(title, msg, onOk) {
+            document.getElementById('confirm-title').textContent = title;
+            document.getElementById('confirm-msg').textContent = msg;
+            document.getElementById('confirm-ok-btn').onclick = () => {
+                closeConfirmModal();
+                onOk();
+            };
+            const modal = document.getElementById('confirm-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeConfirmModal() {
+            const modal = document.getElementById('confirm-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        // --- Events Binding ---
+        function bindEvents() {
+            // Staff Login Form
+            document.getElementById('staff-login-form').addEventListener('submit', (e) => {
+                e.preventDefault();
+                const email = document.getElementById('login-email').value.trim().toLowerCase();
+                const pass = document.getElementById('login-password').value;
+                const user = STAFF_ACCOUNTS.find(a => a.email === email && a.password === pass);
+                const errBox = document.getElementById('login-error');
+
+                if (!user) {
+                    errBox.classList.remove('hidden');
+                    document.getElementById('login-error-text').textContent = 'Invalid email or password. Try the demo accounts below.';
+                    return;
+                }
+                errBox.classList.add('hidden');
+                currentUser = { email: user.email, name: user.name, role: user.role, initials: user.initials };
+                if (document.getElementById('login-remember').checked) {
+                    localStorage.setItem(KEYS.session, JSON.stringify(currentUser));
+                }
+                updateStaffHeaderUI();
+                showToast(`Welcome, ${user.name}!`, `Signed in as ${user.role}.`, 'success');
+                showView('portalView');
+                switchPortalTab('dashboard');
+            });
+
+            // Public Quick Student Search
+            const pubInput = document.getElementById('pub-search-input');
+            const pubResults = document.getElementById('pub-search-results');
+            const pubWrap = document.getElementById('pub-search-wrapper');
+            pubInput.addEventListener('input', () => {
+                const q = pubInput.value.trim().toLowerCase();
+                if (!q) { pubResults.classList.add('hidden'); return; }
+                const matches = students.filter(s =>
+                    s.name.toLowerCase().includes(q) ||
+                    s.id.toLowerCase().includes(q) ||
+                    s.class.toLowerCase().includes(q)
+                );
+                if (!matches.length) {
+                    pubResults.innerHTML = `<div class="p-4 text-center text-xs text-slate-500">No students found matching "<b>${escapeHtml(pubInput.value)}</b>".</div>`;
+                } else {
+                    pubResults.innerHTML = matches.slice(0, 6).map(s => `
+                        <button type="button" onclick="openProfileModal('${s.id}'); document.getElementById('pub-search-results').classList.add('hidden');" class="w-full text-left px-4 py-3 hover:bg-brand-50 flex items-center justify-between gap-3 border-b border-slate-50 last:border-b-0 transition-colors">
+                            <div class="flex items-center gap-3 min-w-0">
+                                <div class="w-9 h-9 rounded-full bg-brand-100 text-brand-700 font-bold text-xs flex items-center justify-center shrink-0">${getInitials(s.name)}</div>
+                                <div class="min-w-0">
+                                    <p class="text-sm font-semibold text-slate-900 truncate">${escapeHtml(s.name)}</p>
+                                    <p class="text-xs text-slate-500">${escapeHtml(s.id)} • ${escapeHtml(s.class)}-${escapeHtml(s.section)}</p>
+                                </div>
+                            </div>
+                            ${getStatusBadge(s.status)}
+                        </button>
+                    `).join('');
+                }
+                pubResults.classList.remove('hidden');
+            });
+            document.addEventListener('click', (e) => {
+                if (pubWrap && !pubWrap.contains(e.target)) pubResults.classList.add('hidden');
+            });
+
+            // Student Entry / Update Form Submit
+            document.getElementById('student-form').addEventListener('submit', (e) => {
+                e.preventDefault();
+                const editId = document.getElementById('form-edit-mode').value;
+                const record = {
+                    id: document.getElementById('f-id').value.trim(),
+                    name: document.getElementById('f-name').value.trim(),
+                    gender: document.getElementById('f-gender').value,
+                    dob: document.getElementById('f-dob').value,
+                    blood: document.getElementById('f-blood').value,
+                    class: document.getElementById('f-class').value,
+                    section: document.getElementById('f-section').value,
+                    status: document.getElementById('f-status').value,
+                    joiningDate: document.getElementById('f-joining').value,
+                    parent: document.getElementById('f-parent').value.trim(),
+                    phone: document.getElementById('f-phone').value.trim(),
+                    email: document.getElementById('f-email').value.trim(),
+                    address: document.getElementById('f-address').value.trim(),
+                    notes: document.getElementById('f-notes').value.trim()
+                };
+
+                if (editId) {
+                    const idx = students.findIndex(x => x.id === editId);
+                    if (idx > -1) students[idx] = record;
+                    showToast('Student Updated', `${record.name} saved successfully.`, 'success');
+                } else {
+                    if (students.some(x => x.id === record.id)) {
+                        showToast('Duplicate ID', `Student ID ${record.id} already exists.`, 'error');
+                        return;
+                    }
+                    students.unshift(record);
+                    showToast('Student Registered', `${record.name} added to the directory.`, 'success');
+                }
+
+                saveStudents();
+                if (autoExcelEnabled) exportFullWorkbook(true);
+                renderPortalAll();
+                renderPublicSite();
+                switchPortalTab('students');
+            });
+
+            // School Info Settings Form
+            document.getElementById('settings-school-form').addEventListener('submit', (e) => {
+                e.preventDefault();
+                schoolInfo = {
+                    name: document.getElementById('s-name').value.trim(),
+                    motto: document.getElementById('s-motto').value.trim(),
+                    est: document.getElementById('s-est').value.trim(),
+                    year: document.getElementById('s-year').value.trim(),
+                    principal: document.getElementById('s-principal').value.trim(),
+                    phone: document.getElementById('s-phone').value.trim(),
+                    email: document.getElementById('s-email').value.trim(),
+                    address: document.getElementById('s-address').value.trim(),
+                    message: document.getElementById('s-message').value.trim()
+                };
+                saveSchool();
+                renderPublicSite();
+                showToast('School Info Saved', 'Public website updated live.', 'success');
+            });
+
+            // Notice Board Add Form
+            document.getElementById('settings-notice-form').addEventListener('submit', (e) => {
+                e.preventDefault();
+                const notice = {
+                    id: 'n' + Date.now(),
+                    title: document.getElementById('n-title').value.trim(),
+                    category: document.getElementById('n-category').value,
+                    date: document.getElementById('n-date').value,
+                    content: document.getElementById('n-content').value.trim()
+                };
+                notices.unshift(notice);
+                saveNotices();
+                document.getElementById('settings-notice-form').reset();
+                document.getElementById('n-date').value = new Date().toISOString().split('T')[0];
+                populateSchoolSettingsForm();
+                renderPublicSite();
+                showToast('Notice Posted', 'Announcement is now live on the Public Website.', 'success');
+                lucide.createIcons();
+            });
+
+            // Excel Drag & Drop Import
+            const dz = document.getElementById('excel-dropzone');
+            const fi = document.getElementById('excel-file-input');
+            dz.addEventListener('click', () => fi.click());
+            fi.addEventListener('change', (e) => {
+                if (e.target.files[0]) handleExcelImport(e.target.files[0]);
+                e.target.value = '';
+            });
+            dz.addEventListener('dragover', (e) => { e.preventDefault(); dz.classList.add('border-brand-500', 'bg-brand-50/40'); });
+            dz.addEventListener('dragleave', () => dz.classList.remove('border-brand-500', 'bg-brand-50/40'));
+            dz.addEventListener('drop', (e) => {
+                e.preventDefault();
+                dz.classList.remove('border-brand-500', 'bg-brand-50/40');
+                if (e.dataTransfer.files[0]) handleExcelImport(e.dataTransfer.files[0]);
+            });
+
+            // Escape closes modals
+            document.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape') { closeProfileModal(); closeConfirmModal(); }
+            });
+        }
+
+        // --- Utilities ---
+        function getInitials(name) {
+            return (name || 'ST').split(' ').filter(Boolean).slice(0, 2).map(w => w[0].toUpperCase()).join('');
+        }
+
+        function escapeHtml(str) {
+            return String(str || '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+        }
+
+        function getStatusBadge(status) {
+            if (status === 'New Joinee') return `<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">New Joinee</span>`;
+            if (status === 'Active') return `<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-blue-50 text-blue-700 border border-blue-200">Active</span>`;
+            return `<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-amber-50 text-amber-700 border border-amber-200">${escapeHtml(status)}</span>`;
+        }
+
+        function showToast(title, msg, type = 'info') {
+            const colors = {
+                success: 'border-emerald-200 bg-white text-emerald-700',
+                error: 'border-red-200 bg-white text-red-700',
+                warning: 'border-amber-200 bg-white text-amber-700',
+                info: 'border-brand-200 bg-white text-brand-700'
+            };
+            const el = document.createElement('div');
+            el.className = `pointer-events-auto p-3.5 rounded-2xl border shadow-lg transition-all ${colors[type] || colors.info}`;
+            el.innerHTML = `<p class="text-xs font-bold">${escapeHtml(title)}</p><p class="text-xs text-slate-600 mt-0.5">${escapeHtml(msg)}</p>`;
+            document.getElementById('toast-container').appendChild(el);
+            setTimeout(() => { el.style.opacity = '0'; setTimeout(() => el.remove(), 250); }, 3500);
+        }
+    </script>
+</body>
+</html>
